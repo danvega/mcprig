@@ -15,7 +15,11 @@ struct InspectorResourcesView: View {
 
     var body: some View {
         let inspector = appState.inspector
-        HSplitView {
+        HorizontalSplitPane(
+            idealLeadingWidth: 270,
+            minLeadingWidth: 220,
+            minTrailingWidth: 400
+        ) {
             Group {
                 if filteredResources.isEmpty {
                     ContentUnavailableView(
@@ -51,8 +55,7 @@ struct InspectorResourcesView: View {
                     .listStyle(.inset)
                 }
             }
-            .frame(minWidth: 230, idealWidth: 270, maxWidth: 360)
-
+        } trailing: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     customURIReaderBar
@@ -95,7 +98,6 @@ struct InspectorResourcesView: View {
                 }
                 .padding(20)
             }
-            .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -153,7 +155,11 @@ struct InspectorPromptsView: View {
 
     var body: some View {
         let inspector = appState.inspector
-        HSplitView {
+        HorizontalSplitPane(
+            idealLeadingWidth: 270,
+            minLeadingWidth: 220,
+            minTrailingWidth: 400
+        ) {
             Group {
                 if filteredPrompts.isEmpty {
                     ContentUnavailableView(
@@ -189,8 +195,7 @@ struct InspectorPromptsView: View {
                     .listStyle(.inset)
                 }
             }
-            .frame(minWidth: 230, idealWidth: 270, maxWidth: 360)
-
+        } trailing: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let prompt = inspector.selectedPrompt {
@@ -250,7 +255,6 @@ struct InspectorPromptsView: View {
                 }
                 .padding(20)
             }
-            .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

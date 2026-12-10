@@ -65,7 +65,7 @@ enum VisualAuditRunner {
         }
     }
 
-    private struct Spec {
+    fileprivate struct Spec {
         let name: String
         let file: String
         let size: CGSize
@@ -150,6 +150,7 @@ enum VisualAuditRunner {
                 section: .discover, state: state, size: mainSize, darkMode: true
             ),
             makeMainSpec("Playground (Empty)", "03-server-lab-empty.png", section: .inspector, state: state, size: mainSize),
+            makeConnectedPlaygroundSpec(state: state, size: mainSize),
             makeMainSpec("Profiles", "05-profiles.png", section: .profiles, state: state, size: mainSize),
             makeMainSpec("Secrets Vault", "06-secrets-vault.png", section: .secrets, state: state, size: mainSize),
             makeMainSpec("Live Traffic", "07-live-traffic.png", section: .traffic, state: state, size: mainSize),
@@ -258,6 +259,51 @@ enum VisualAuditRunner {
 }
 
 private extension VisualAuditRunner {
+    static func makeConnectedPlaygroundSpec(state: AppState, size: CGSize) -> Spec {
+        let connected = AppState(autoStart: false)
+        connected.showingLaunchSplash = false
+        connected.hideDemoWorkspace = false
+        connected.selectedSection = .inspector
+        connected.inspector.isConnected = true
+        connected.inspector.activeTarget = InspectorTarget(
+            name: "Coffee Orders",
+            transport: .http,
+            url: "http://localhost:8080/mcp"
+        )
+        connected.inspector.serverInfo = InspectorServerInfo(
+            name: "coffee-orders",
+            version: "1.0.0",
+            protocolVersion: "2026-07-28 (stateless)",
+            capabilities: InspectorCapabilities(tools: true, resources: false, prompts: false),
+            connectLatencyMs: 14
+        )
+        connected.inspector.tools = [
+            InspectorTool(
+                name: "get-menu",
+                description: "List the drinks on the menu with their prices",
+                estimatedTokens: 101,
+                inputSchemaJSON: "{}",
+                fields: []
+            ),
+            InspectorTool(
+                name: "place-order",
+                description: "Place a coffee drink order for pickup",
+                estimatedTokens: 134,
+                inputSchemaJSON: "{}",
+                fields: []
+            ),
+        ]
+        connected.inspector.selectedToolName = "get-menu"
+        return Spec(
+            name: "Playground (Connected Tools)",
+            file: "04-playground-connected.png",
+            size: size,
+            checkHorizontalOverflow: false,
+            darkMode: false,
+            view: AnyView(MainShellView().environment(connected))
+        )
+    }
+
     static var sampleHTTPFinding: SecretFinding {
         SecretFinding(
             client: .codex,

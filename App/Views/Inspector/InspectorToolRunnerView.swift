@@ -15,12 +15,14 @@ struct InspectorToolRunnerView: View {
     }
 
     var body: some View {
-        HSplitView {
+        HorizontalSplitPane(
+            idealLeadingWidth: 270,
+            minLeadingWidth: 220,
+            minTrailingWidth: 400
+        ) {
             toolListPane
-                .frame(minWidth: 230, idealWidth: 265, maxWidth: 340)
-
+        } trailing: {
             toolDetailPane
-                .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -43,6 +45,8 @@ struct InspectorToolRunnerView: View {
                                 Text(tool.name)
                                     .font(.callout.monospaced().weight(.medium))
                                     .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
                                 if !tool.description.isEmpty {
                                     Text(tool.description)
                                         .font(.caption)
@@ -50,6 +54,7 @@ struct InspectorToolRunnerView: View {
                                         .lineLimit(2)
                                 }
                             }
+                            .layoutPriority(1)
                             Spacer(minLength: 4)
                             Text("\(tool.estimatedTokens)t")
                                 .font(.caption2.monospacedDigit())
@@ -57,6 +62,8 @@ struct InspectorToolRunnerView: View {
                                 .padding(.vertical, 2)
                                 .background(.quaternary, in: Capsule())
                                 .foregroundStyle(.secondary)
+                                .fixedSize()
+                                .help("Estimated schema token footprint: \(tool.estimatedTokens) tokens")
                         }
                         .padding(.vertical, 3)
                         .contentShape(Rectangle())
