@@ -231,4 +231,119 @@ extension AppState {
         selectedSection = .inspector
         flashStatus("Loaded '\(event.serverName)' call into Playground — click Connect to replay")
     }
+
+    // MARK: - Server Pruning & Cleanup
+
+    public func matchingServersAcrossClients(named name: String) -> [MCPServerConfig] {
+        allServers.filter { $0.name == name }
+            .sorted { $0.client.displayName < $1.client.displayName }
+    }
+
+    public func keychainAccounts(for servers: [MCPServerConfig]) -> [String] {
+        var accounts = Set<String>()
+        for server in servers {
+            for value in server.env.values {
+                if let acct = KeychainReference.accountName(fromReference: value) {
+                    accounts.insert(acct)
+                }
+            }
+            if case let .http(_, headers, _) = server.transport {
+                for value in headers.values {
+                    let stripped = value
+                        .replacingOccurrences(of: "Bearer ", with: "")
+                        .replacingOccurrences(of: "Basic ", with: "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if let acct = KeychainReference.accountName(fromReference: stripped) {
+                        accounts.insert(acct)
+                    }
+                }
+            }
+        }
+        return accounts.sorted()
+    }
+
+    public func localArtifactURLs(for server: MCPServerConfig) -> [URL] {
+        guard case .stdio = server.transport else { return [] }
+        let fm = FileManager.default
+        var found: [URL] = []
+        var seen = Set<String>()
+        let candidates = ([server.effectiveCommand].compactMap { $0 } + server.effectiveArgs)
+        for raw in candidates {
+            let expanded = NSString(string: raw).expandingTildeInPath
+            guard expanded.hasPrefix("/"),
+                  !expanded.hasPrefix("/usr/bin"),
+                  !expanded.hasPrefix("/bin/"),
+                  !expanded.hasPrefix("/opt/homebrew/bin/"),
+                  !expanded.contains("/.sdkman/"),
+                  !expanded.contains("/.nvm/"),
+                  fm.fileExists(atPath: expanded) else { continue }
+            if seen.insert(expanded).inserted {
+                found.append(URL(fileURLWithPath: expanded))
+            }
+        }
+        return found
+    }
+
+    public func pruneServers(
+        _ targets: [MCPServerConfig],
+        deleteKeychainSecrets: Bool,
+        stopRunningProcesses: Bool
+    ) async {
+        guard !targets.isEmpty else { return }
+        let manager = ServerManagementService(
+            configStore: configStore,
+            secretStore: secretStore,
+            proxyBinaryPath: proxyBinaryPath
+        )
+
+        var removedCount = 0
+        for target in targets {
+            do {
+                _ = try await manager.deleteServer(named: target.name, from: target.client)
+                removedCount += 1
+            } catch {
+                errorMessage = "Failed to remove '\(target.name)' from \(target.client.displayName): " +
+                    error.localizedDescription
+            }
+        }
+
+        var deletedSecrets = 0
+        if deleteKeychainSecrets {
+            let targetIDs = Set(targets.map(\.id))
+            let remaining = allServers.filter { !targetIDs.contains($0.id) }
+            let stillReferenced = Set(keychainAccounts(for: remaining))
+            for account in keychainAccounts(for: targets) where !stillReferenced.contains(account) {
+                if (try? secretStore.deleteSecret(account: account)) != nil {
+                    deletedSecrets += 1
+                }
+            }
+        }
+
+        var stoppedProcs = 0
+        if stopRunningProcesses {
+            let names = Set(targets.map { $0.name.lowercased() })
+            let matchingProcs = runningProcesses.filter { proc in
+                guard let matched = proc.matchedServerName?.lowercased() else { return false }
+                return names.contains(matched)
+            }
+            for proc in matchingProcs {
+                await terminateProcess(proc, force: false)
+                stoppedProcs += 1
+            }
+        }
+
+        await reloadAll()
+        let name = targets.first?.name ?? "server"
+        var extras: [String] = []
+        if deletedSecrets > 0 {
+            extras.append("\(deletedSecrets) Keychain secret\(deletedSecrets == 1 ? "" : "s") removed")
+        }
+        if stoppedProcs > 0 {
+            extras.append("\(stoppedProcs) process\(stoppedProcs == 1 ? "" : "es") stopped")
+        }
+        let suffix = extras.isEmpty ? "backup saved" : extras.joined(separator: ", ") + "; backup saved"
+        flashStatus(
+            "Removed '\(name)' from \(removedCount) client\(removedCount == 1 ? "" : "s") (\(suffix))"
+        )
+    }
 }

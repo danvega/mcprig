@@ -5,7 +5,7 @@ struct ServerDetailInspector: View {
     @Environment(AppState.self) private var appState
     let server: MCPServerConfig
     @State private var confirmingKeychainUnwrap = false
-    @State private var confirmingDeleteServer = false
+    @State private var showingRemoveSheet = false
 
     var body: some View {
         let probe = appState.probeResults[server.id]
@@ -39,16 +39,9 @@ struct ServerDetailInspector: View {
                 "Without MCP Rig Proxy, the server will receive literal placeholder strings."
             )
         }
-        .confirmationDialog(
-            "Delete '\(server.name)' from \(server.client.displayName)?",
-            isPresented: $confirmingDeleteServer
-        ) {
-            Button("Delete Server", role: .destructive) {
-                Task { await appState.deleteServer(server) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("MCP Rig will create a timestamped backup before removing '\(server.name)'.")
+        .sheet(isPresented: $showingRemoveSheet) {
+            RemoveServerSheet(server: server)
+                .environment(appState)
         }
     }
 
@@ -67,11 +60,11 @@ struct ServerDetailInspector: View {
                 Button {
                     appState.openInInspector(server)
                 } label: {
-                    Label("Inspect", systemImage: "wrench.and.screwdriver")
+                    Label("Playground", systemImage: "wrench.and.screwdriver")
                 }
                 .controlSize(.small)
-                .help("Open and interactively test '\(server.name)' in MCP Inspector")
-                .accessibilityLabel("Test \(server.name) in MCP Inspector")
+                .help("Open and interactively test '\(server.name)' in Playground")
+                .accessibilityLabel("Test \(server.name) in Playground")
                 .accessibilityIdentifier("inspector.openInMCPInspector")
 
                 Button {
@@ -104,12 +97,13 @@ struct ServerDetailInspector: View {
                 }
 
                 Button(role: .destructive) {
-                    confirmingDeleteServer = true
+                    showingRemoveSheet = true
                 } label: {
-                    Image(systemName: "trash")
+                    Label("Remove…", systemImage: "trash")
                 }
-                .help("Delete server from \(server.client.displayName)")
-                .accessibilityLabel("Delete \(server.name)")
+                .controlSize(.small)
+                .help("Remove or prune '\(server.name)' from \(server.client.displayName) or all clients")
+                .accessibilityLabel("Remove \(server.name)")
                 .accessibilityIdentifier("inspector.deleteServer")
             }
 

@@ -171,7 +171,7 @@ enum VisualAuditRunner {
             servers: Array(state.allServers.prefix(3))
         )
 
-        var list: [Spec] = [
+        let list: [Spec] = [
             makeSheetSpec(
                 "Sheet: Auth & OAuth 2.1", "10-sheet-auth-oauth.png", width: 680, height: 560,
                 view: ServerLabAuthSheet().environment(state)
@@ -204,6 +204,12 @@ enum VisualAuditRunner {
                 "Sheet: Secret Remediation", "20-sheet-secret-remediation.png", width: 580, height: 470,
                 view: SecretRemediationSheet(finding: sampleHTTPFinding).environment(state)
             ),
+        ]
+        return list + buildWindowAndServerSheetSpecs(state: state)
+    }
+
+    private static func buildWindowAndServerSheetSpecs(state: AppState) -> [Spec] {
+        var list: [Spec] = [
             makeSheetSpec(
                 "Settings Window", "17-settings.png", width: 580, height: 390,
                 view: SettingsView().environment(state)
@@ -224,6 +230,13 @@ enum VisualAuditRunner {
                 width: 500,
                 height: 420,
                 view: CopyServerSheet(source: firstServer).environment(state)
+            ))
+            list.append(makeSheetSpec(
+                "Sheet: Remove / Prune Server",
+                "21-sheet-remove-server.png",
+                width: 560,
+                height: 470,
+                view: RemoveServerSheet(server: firstServer).environment(state)
             ))
         }
         return list
