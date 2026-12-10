@@ -49,6 +49,16 @@ struct MainShellView: View {
                 .accessibilityIdentifier("toolbar.workspaceMode")
 
                 Button {
+                    appState.selectedSection = .servers
+                    appState.showingNewServerSheet = true
+                } label: {
+                    Label("Add Server", systemImage: "plus")
+                }
+                .help("Add a new MCP server (⌘N)")
+                .accessibilityLabel("Add MCP Server")
+                .accessibilityIdentifier("toolbar.addServer")
+
+                Button {
                     Task { await appState.rescanManually() }
                 } label: {
                     Label("Rescan", systemImage: "arrow.clockwise")
@@ -71,6 +81,18 @@ struct MainShellView: View {
             set: { appState.pendingSecretMigration = $0 }
         )) { preview in
             SecretMigrationPreviewSheet(preview: preview)
+                .environment(appState)
+        }
+        .sheet(isPresented: $bindableState.showingNewServerSheet) {
+            ServerEditorSheet(existing: nil)
+                .environment(appState)
+        }
+        .sheet(item: $bindableState.editingServer) { server in
+            ServerEditorSheet(existing: server)
+                .environment(appState)
+        }
+        .sheet(item: $bindableState.copyingServer) { server in
+            CopyServerSheet(source: server)
                 .environment(appState)
         }
     }

@@ -1,6 +1,7 @@
 .build/
 .factory/
 DerivedData/
+dist/
 *.xcodeproj/
 .DS_Store
 *.swp

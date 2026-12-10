@@ -171,19 +171,22 @@ public struct MCPClientSnapshot: Sendable, Identifiable, Equatable {
     public let exists: Bool
     public let parseError: String?
     public let servers: [MCPServerConfig]
+    public let containsJSONComments: Bool
 
     public init(
         client: MCPClientKind,
         configURL: URL,
         exists: Bool,
         parseError: String? = nil,
-        servers: [MCPServerConfig] = []
+        servers: [MCPServerConfig] = [],
+        containsJSONComments: Bool = false
     ) {
         self.client = client
         self.configURL = configURL
         self.exists = exists
         self.parseError = parseError
         self.servers = servers
+        self.containsJSONComments = containsJSONComments
     }
 
     public var activeServerCount: Int {

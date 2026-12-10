@@ -32,12 +32,14 @@ public actor ConfigDocumentStore {
 
         do {
             let data = try Data(contentsOf: targetURL)
+            let hasComments = Self.detectJSONComments(in: data)
             guard let root = try JSONSerialization.jsonObject(with: data, options: [.json5Allowed]) as? [String: Any] else {
                 return MCPClientSnapshot(
                     client: client,
                     configURL: targetURL,
                     exists: true,
-                    parseError: ConfigStoreError.rootNotDictionary(targetURL).localizedDescription
+                    parseError: ConfigStoreError.rootNotDictionary(targetURL).localizedDescription,
+                    containsJSONComments: hasComments
                 )
             }
 
@@ -65,7 +67,13 @@ public actor ConfigDocumentStore {
             }
 
             servers.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            return MCPClientSnapshot(client: client, configURL: targetURL, exists: true, servers: servers)
+            return MCPClientSnapshot(
+                client: client,
+                configURL: targetURL,
+                exists: true,
+                servers: servers,
+                containsJSONComments: hasComments
+            )
         } catch {
             Self.logger.error("Failed reading \(client.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
             return MCPClientSnapshot(
@@ -309,6 +317,10 @@ public actor ConfigDocumentStore {
 
         switch server.transport {
         case let .stdio(command, args):
+            // Clear opposing HTTP keys if the user switched transport from HTTP -> stdio.
+            result.removeValue(forKey: "url")
+            result.removeValue(forKey: "serverUrl")
+            result.removeValue(forKey: "headers")
             if client.usesNestedCommandObject {
                 var cmdObj = (existing["command"] as? [String: Any]) ?? [:]
                 cmdObj["path"] = command
@@ -323,45 +335,15 @@ public actor ConfigDocumentStore {
                 if !server.env.isEmpty { result["env"] = server.env } else { result.removeValue(forKey: "env") }
             }
         case let .http(url, headers, urlFieldName):
+            // Clear opposing stdio keys if the user switched transport from stdio -> HTTP.
+            result.removeValue(forKey: "command")
+            result.removeValue(forKey: "args")
+            let opposingURLKey = urlFieldName == "url" ? "serverUrl" : "url"
+            result.removeValue(forKey: opposingURLKey)
             result[urlFieldName] = url
             if !headers.isEmpty { result["headers"] = headers } else { result.removeValue(forKey: "headers") }
             if !server.env.isEmpty { result["env"] = server.env } else { result.removeValue(forKey: "env") }
         }
         return result
-    }
-
-    private func coerceStringMap(_ raw: Any?) -> [String: String] {
-        guard let dict = raw as? [String: Any] else { return [:] }
-        var out: [String: String] = [:]
-        for (key, value) in dict {
-            if let str = value as? String {
-                out[key] = str
-            } else if let num = value as? NSNumber {
-                out[key] = num.stringValue
-            }
-        }
-        return out
-    }
-
-    private func coerceStringArray(_ raw: Any?) -> [String] {
-        guard let array = raw as? [Any] else { return [] }
-        return array.compactMap { elem in
-            if let str = elem as? String { return str }
-            if let num = elem as? NSNumber { return num.stringValue }
-            return nil
-        }
-    }
-
-    private func encodePrettyJSON(_ object: [String: Any]) throws -> Data {
-        let data = try JSONSerialization.data(
-            withJSONObject: object,
-            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        )
-        var text = String(data: data, encoding: .utf8) ?? "{}"
-        if !text.hasSuffix("\n") { text.append("\n") }
-        guard let finalData = text.data(using: .utf8) else {
-            throw ConfigStoreError.encodingFailed("Failed UTF-8 encoding")
-        }
-        return finalData
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct SwitchboardApp: App {
     @State private var appState = AppState()
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
         WindowGroup("Switchboard", id: "main") {
@@ -13,6 +14,28 @@ struct SwitchboardApp: App {
         }
         .defaultSize(width: 1220, height: 780)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Switchboard") {
+                    openWindow(id: "about")
+                }
+            }
+
+            CommandGroup(replacing: .newItem) {
+                Button("New MCP Server…") {
+                    appState.selectedSection = .servers
+                    appState.showingNewServerSheet = true
+                }
+                .keyboardShortcut("n", modifiers: .command)
+
+                Button("Edit Selected Server…") {
+                    if let selected = appState.selectedServer {
+                        appState.editingServer = selected
+                    }
+                }
+                .keyboardShortcut("e", modifiers: .command)
+                .disabled(appState.selectedServer == nil)
+            }
+
             CommandMenu("Navigate") {
                 ForEach(Array(SidebarSection.allCases.enumerated()), id: \.element.id) { idx, section in
                     Button(section.title) {
@@ -33,8 +56,20 @@ struct SwitchboardApp: App {
                     Task { await appState.switchWorkspaceMode(next) }
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
+
+                Divider()
+
+                Button("Copy Built-in Switchboard MCP Config") {
+                    appState.copyBuiltInMCPServerConfig()
+                }
             }
         }
+
+        Window("About Switchboard", id: "about") {
+            AboutView()
+                .environment(appState)
+        }
+        .windowResizability(.contentSize)
 
         MenuBarExtra {
             MenuBarContentView()

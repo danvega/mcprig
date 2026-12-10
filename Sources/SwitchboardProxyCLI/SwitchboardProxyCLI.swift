@@ -18,6 +18,8 @@ struct SwitchboardProxyCLI {
             await runAudit(args: Array(args.dropFirst()))
         case "probe":
             await runProbe(args: Array(args.dropFirst()))
+        case "mcp":
+            await runBuiltInMCP(args: Array(args.dropFirst()))
         default:
             await runProxyOffCooperativePool(args: args)
         }
@@ -188,11 +190,14 @@ struct SwitchboardProxyCLI {
             Foundation.exit(64)
         }
 
+        let safeProbeEnv = ProcessInfo.processInfo.environment.filter { _, val in
+            KeychainReference.isReference(val)
+        }
         let server = MCPServerConfig(
             name: serverName,
             client: .claudeCode,
             transport: .stdio(command: command, args: targetArgs),
-            env: ProcessInfo.processInfo.environment
+            env: safeProbeEnv
         )
         let prober = MCPServerProber(timeoutSeconds: 8.0)
         let result = await prober.probe(
@@ -225,14 +230,31 @@ struct SwitchboardProxyCLI {
         return KeychainSecretStore()
     }
 
+    private static func runBuiltInMCP(args: [String]) async {
+        var homeURL = FileManager.default.homeDirectoryForCurrentUser
+        var idx = 0
+        while idx < args.count {
+            if args[idx] == "--home", idx + 1 < args.count {
+                homeURL = URL(fileURLWithPath: args[idx + 1])
+                idx += 2
+            } else {
+                idx += 1
+            }
+        }
+        let server = SwitchboardMCPServer(homeDirectory: homeURL)
+        await server.runStdio()
+        Foundation.exit(0)
+    }
+
     private static func printUsage() {
         let usage = """
-        switchboard-proxy — Switchboard MCP stdio interceptor & diagnostics CLI
+        switchboard-proxy — Switchboard MCP stdio interceptor, diagnostics CLI & built-in MCP server
 
         Usage:
           switchboard-proxy --server <name> [--trace-log <path>] -- <command> [args...]
           switchboard-proxy audit --home <directory>
           switchboard-proxy probe --server <name> -- <command> [args...]
+          switchboard-proxy mcp [--home <directory>]
         """
         print(usage)
     }

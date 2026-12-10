@@ -8,6 +8,9 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 headerRow
+                if !appState.onboardingDismissed {
+                    OnboardingQuickStartCard()
+                }
                 kpiGrid
                 if !appState.malformedClients.isEmpty {
                     malformedConfigBanner
@@ -195,7 +198,10 @@ struct OverviewView: View {
     }
 
     private var contextBudgetCard: some View {
-        let topServers = appState.deduplicatedTopServers
+        let query = appState.searchText.lowercased()
+        let topServers = appState.deduplicatedTopServers.filter {
+            query.isEmpty || $0.name.lowercased().contains(query)
+        }
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -214,9 +220,13 @@ struct OverviewView: View {
                 .tint(appState.contextUtilizationRatio > 0.25 ? .orange : .accentColor)
 
             if topServers.isEmpty {
-                Text("No active MCP servers found.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text(
+                    appState.searchText.isEmpty
+                        ? "No active MCP servers found."
+                        : "No active servers match '\(appState.searchText)'."
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
             } else {
                 VStack(spacing: 6) {
                     ForEach(topServers.prefix(5), id: \.name) { item in
@@ -310,9 +320,13 @@ struct OverviewView: View {
                     .buttonStyle(.link)
             }
             if appState.filteredTraffic.isEmpty {
-                Text("No proxied traffic recorded yet. Wrap any stdio server with Switchboard Proxy to inspect live calls.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text(
+                    appState.searchText.isEmpty
+                        ? "No proxied traffic recorded yet. Wrap any stdio server with Switchboard Proxy to inspect live calls."
+                        : "No recent traffic matches '\(appState.searchText)'."
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
             } else {
                 ForEach(appState.filteredTraffic.prefix(5)) { event in
                     OverviewTrafficRow(event: event) {

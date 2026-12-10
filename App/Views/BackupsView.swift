@@ -31,6 +31,9 @@ struct BackupsView: View {
                 selectedBackupID = newList.first?.id
             }
         }
+        .onChange(of: selectedBackupID) { _, _ in
+            revealRawSecrets = false
+        }
         .task(id: "\(selectedBackupID?.uuidString ?? "none")-\(revealRawSecrets)") {
             guard let backup = appState.backups.first(where: { $0.id == selectedBackupID }) else {
                 previewContent = ""

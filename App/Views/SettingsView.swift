@@ -62,6 +62,22 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Built-in Switchboard MCP Server") {
+                Text(
+                    "Connect Claude Code, Claude Desktop, or Cursor directly to Switchboard (`switchboard-proxy mcp`) " +
+                    "to query client health, masked secret audits, and context token budgets from any agent."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+                Button {
+                    appState.copyBuiltInMCPServerConfig()
+                } label: {
+                    Label("Copy MCP Server JSON Snippet", systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("settings.copyBuiltInMCP")
+            }
+
             Section("Safety Guarantees") {
                 LabeledContent("Active Secret Store", value: appState.activeSecretStoreDescription)
                 LabeledContent("Config Mutations", value: "Symlink-safe atomic write + 0600 timestamped backup")
@@ -69,6 +85,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 560, height: 390)
+        .frame(width: 560, height: 470)
     }
 }

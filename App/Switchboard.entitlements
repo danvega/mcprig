@@ -6,9 +6,5 @@
 	<false/>
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<false/>
-	<key>keychain-access-groups</key>
-	<array>
-		<string>$(AppIdentifierPrefix)dev.danvega.switchboard.shared</string>
-	</array>
 </dict>
 </plist>

@@ -303,4 +303,136 @@ extension AppState {
         pb.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
         flashStatus("Copied \(label)")
     }
+
+    // MARK: - Server CRUD, Cross-Client Sync & Built-in MCP
+
+    public func upsertServer(
+        _ server: MCPServerConfig,
+        directKeychainEnvSecrets: [String: String],
+        preserveProxyWrap: Bool = false
+    ) async {
+        let manager = ServerManagementService(
+            configStore: configStore,
+            secretStore: secretStore,
+            proxyBinaryPath: proxyBinaryPath
+        )
+        do {
+            let (saved, _) = try await manager.upsertServer(
+                server,
+                directKeychainEnvSecrets: directKeychainEnvSecrets,
+                preserveProxyWrap: preserveProxyWrap
+            )
+            await reloadAll()
+            selectedServerID = saved.id
+            let count = directKeychainEnvSecrets.count
+            let secNote = count == 0
+                ? ""
+                : " (\(count) \(count == 1 ? "secret" : "secrets") stored in Keychain)"
+            flashStatus("Saved '\(saved.name)' in \(saved.client.displayName)\(secNote)")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    public func deleteServer(_ server: MCPServerConfig) async {
+        let manager = ServerManagementService(
+            configStore: configStore,
+            secretStore: secretStore,
+            proxyBinaryPath: proxyBinaryPath
+        )
+        do {
+            _ = try await manager.deleteServer(named: server.name, from: server.client)
+            await reloadAll()
+            flashStatus("Deleted '\(server.name)' from \(server.client.displayName) (backup saved)")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    public func copyServer(
+        _ source: MCPServerConfig,
+        to targets: [MCPClientKind],
+        overwriteExisting: Bool
+    ) async {
+        let manager = ServerManagementService(
+            configStore: configStore,
+            secretStore: secretStore,
+            proxyBinaryPath: proxyBinaryPath
+        )
+        do {
+            let summary = try await manager.copyServer(
+                source,
+                to: targets,
+                overwriteExisting: overwriteExisting
+            )
+            await reloadAll()
+            let count = summary.copiedToClients.count
+            let skipNote = summary.skippedExistingClients.isEmpty
+                ? ""
+                : " (\(summary.skippedExistingClients.count) already existed)"
+            flashStatus("Copied '\(source.name)' to \(count) client\(count == 1 ? "" : "s")\(skipNote)")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    public func copyBuiltInMCPServerConfig() {
+        let snippet = """
+        {
+          "switchboard": {
+            "command": "\(proxyBinaryPath)",
+            "args": ["mcp"]
+          }
+        }
+        """
+        copyTransient(snippet, label: "Switchboard built-in MCP server config")
+    }
+
+    // MARK: - Search Filtering Helpers
+
+    public var filteredProfiles: [ServerProfile] {
+        guard !searchText.isEmpty else { return profiles }
+        let query = searchText.lowercased()
+        return profiles.filter { profile in
+            profile.name.lowercased().contains(query) ||
+                profile.summary.lowercased().contains(query) ||
+                profile.enabledServerNames.contains { $0.lowercased().contains(query) }
+        }
+    }
+
+    public var filteredExposedSecrets: [SecretFinding] { filterFindings(exposedSecrets) }
+    public var filteredSecuredSecrets: [SecretFinding] { filterFindings(securedSecrets) }
+
+    public var filteredBackups: [ConfigBackup] {
+        guard !searchText.isEmpty else { return backups }
+        let query = searchText.lowercased()
+        return backups.filter { backup in
+            backup.client.displayName.lowercased().contains(query) ||
+                backup.reason.lowercased().contains(query) ||
+                backup.originalPath.lowercased().contains(query)
+        }
+    }
+
+    public var filteredTraffic: [TrafficEvent] {
+        trafficEvents.filter { event in
+            if trafficErrorsOnly && !event.isError { return false }
+            if trafficServerFilter != "All" && event.serverName != trafficServerFilter { return false }
+            guard !searchText.isEmpty else { return true }
+            let query = searchText.lowercased()
+            return event.serverName.lowercased().contains(query) ||
+                event.method.lowercased().contains(query) ||
+                event.redactedPayload.lowercased().contains(query)
+        }
+    }
+
+    private func filterFindings(_ list: [SecretFinding]) -> [SecretFinding] {
+        guard !searchText.isEmpty else { return list }
+        let query = searchText.lowercased()
+        return list.filter { finding in
+            finding.key.lowercased().contains(query) ||
+                finding.serverName.lowercased().contains(query) ||
+                finding.client.displayName.lowercased().contains(query) ||
+                finding.reason.lowercased().contains(query)
+        }
+    }
 }

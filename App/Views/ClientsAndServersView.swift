@@ -221,7 +221,7 @@ struct ClientsAndServersView: View {
                             .accessibilityLabel("Plaintext secret warning")
                     }
                 }
-                Text(appState.makeCurrentSecretRedactor().redact(server.transport.summary))
+                Text(appState.displayRedactor.redact(server.transport.summary))
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -261,6 +261,12 @@ struct ClientsAndServersView: View {
                     Task { await appState.toggleProxyWrap(for: server) }
                 }
             }
+        }
+        Button("Edit Server…") {
+            appState.editingServer = server
+        }
+        Button("Copy to Other Clients…") {
+            appState.copyingServer = server
         }
         Divider()
         Button("Copy Launch Summary") {

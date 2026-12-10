@@ -5,6 +5,7 @@ struct ServerDetailInspector: View {
     @Environment(AppState.self) private var appState
     let server: MCPServerConfig
     @State private var confirmingKeychainUnwrap = false
+    @State private var confirmingDeleteServer = false
 
     var body: some View {
         let probe = appState.probeResults[server.id]
@@ -38,6 +39,17 @@ struct ServerDetailInspector: View {
                 "Without Switchboard Proxy, the server will receive literal placeholder strings."
             )
         }
+        .confirmationDialog(
+            "Delete '\(server.name)' from \(server.client.displayName)?",
+            isPresented: $confirmingDeleteServer
+        ) {
+            Button("Delete Server", role: .destructive) {
+                Task { await appState.deleteServer(server) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Switchboard will create a timestamped backup before removing '\(server.name)'.")
+        }
     }
 
     private func header(clientSnapshot: MCPClientSnapshot?, isProbing: Bool) -> some View {
@@ -52,6 +64,24 @@ struct ServerDetailInspector: View {
                     .padding(.vertical, 2)
                     .background(Color.accentColor.opacity(0.15), in: Capsule())
                 Spacer()
+                Button {
+                    appState.editingServer = server
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .help("Edit server configuration (⌘E)")
+                .accessibilityLabel("Edit \(server.name)")
+                .accessibilityIdentifier("inspector.editServer")
+
+                Button {
+                    appState.copyingServer = server
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .help("Copy server to other MCP clients")
+                .accessibilityLabel("Copy \(server.name) to other clients")
+                .accessibilityIdentifier("inspector.copyServer")
+
                 if let url = clientSnapshot?.configURL {
                     Button {
                         appState.revealInFinder(url)
@@ -62,6 +92,15 @@ struct ServerDetailInspector: View {
                     .accessibilityLabel("Reveal \(url.lastPathComponent) in Finder")
                     .accessibilityIdentifier("inspector.revealInFinder")
                 }
+
+                Button(role: .destructive) {
+                    confirmingDeleteServer = true
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .help("Delete server from \(server.client.displayName)")
+                .accessibilityLabel("Delete \(server.name)")
+                .accessibilityIdentifier("inspector.deleteServer")
             }
 
             Text("\(server.client.displayName) • \(server.enabled ? "Enabled" : "Disabled (stashed safely)")")
@@ -119,13 +158,13 @@ struct ServerDetailInspector: View {
                 if let effective = server.effectiveCommand {
                     labeledMono("Command", effective)
                     if !server.effectiveArgs.isEmpty {
-                        let safeArgs = appState.makeCurrentSecretRedactor()
+                        let safeArgs = appState.displayRedactor
                             .redact(server.effectiveArgs.joined(separator: " "))
                         labeledMono("Arguments", safeArgs)
                     }
                     labeledMono("Proxy Intercept", server.isWrappedByProxy ? "Active (switchboard-proxy)" : "Direct launch")
                 } else {
-                    labeledMono("Endpoint URL", appState.makeCurrentSecretRedactor().redact(server.transport.summary))
+                    labeledMono("Endpoint URL", appState.displayRedactor.redact(server.transport.summary))
                 }
             }
             .padding(12)
@@ -238,13 +277,30 @@ struct ServerDetailInspector: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-
-            probeContent(probe: probe, isProbing: isProbing)
+            ServerProbeResultPanel(server: server, probe: probe, isProbing: isProbing)
         }
     }
 
-    @ViewBuilder
-    private func probeContent(probe: ServerProbeResult?, isProbing: Bool) -> some View {
+    private func labeledMono(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .top) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: 110, alignment: .leading)
+            Text(value)
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+        }
+    }
+}
+
+private struct ServerProbeResultPanel: View {
+    @Environment(AppState.self) private var appState
+    let server: MCPServerConfig
+    let probe: ServerProbeResult?
+    let isProbing: Bool
+
+    var body: some View {
         if isProbing {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
@@ -254,9 +310,49 @@ struct ServerDetailInspector: View {
             }
             .padding(12)
         } else if let probe, probe.succeeded {
-            probeToolsList(probe)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(
+                    "\(probe.serverTitle ?? server.name) • \(probe.tools.count) tools • " +
+                    "\(String(format: "%.0f ms", probe.latencyMs))"
+                )
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.green)
+                ForEach(probe.tools) { tool in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(tool.name).font(.callout.monospaced())
+                            if !tool.description.isEmpty {
+                                Text(tool.description)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        Spacer()
+                        Text("\(tool.estimatedTokens) tok")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(8)
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
         } else if let probe, let err = probe.errorMessage {
-            probeErrorBox(err)
+            VStack(alignment: .leading, spacing: 8) {
+                Label(err, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .textSelection(.enabled)
+                HStack(spacing: 8) {
+                    Button("Retry Probe") { Task { await appState.probeServer(server) } }
+                        .controlSize(.small)
+                    Button("Copy Error") { appState.copyTransient(err, label: "probe error") }
+                        .controlSize(.small)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
         } else if case .http = server.transport {
             Text(
                 "Live stdio probing applies to local stdio servers. " +
@@ -274,71 +370,6 @@ struct ServerDetailInspector: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
-        }
-    }
-
-    private func probeToolsList(_ probe: ServerProbeResult) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(
-                "\(probe.serverTitle ?? server.name) • \(probe.tools.count) tools • " +
-                "\(String(format: "%.0f ms", probe.latencyMs))"
-            )
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.green)
-            ForEach(probe.tools) { tool in
-                HStack {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(tool.name)
-                            .font(.callout.monospaced())
-                        if !tool.description.isEmpty {
-                            Text(tool.description)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-                    }
-                    Spacer()
-                    Text("\(tool.estimatedTokens) tok")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-                .padding(8)
-                .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
-            }
-        }
-    }
-
-    private func probeErrorBox(_ err: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(err, systemImage: "exclamationmark.triangle")
-                .font(.callout)
-                .foregroundStyle(.orange)
-                .textSelection(.enabled)
-            HStack(spacing: 8) {
-                Button("Retry Probe") {
-                    Task { await appState.probeServer(server) }
-                }
-                .controlSize(.small)
-                Button("Copy Error") {
-                    appState.copyTransient(err, label: "probe error")
-                }
-                .controlSize(.small)
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func labeledMono(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 110, alignment: .leading)
-            Text(value)
-                .font(.caption.monospaced())
-                .textSelection(.enabled)
         }
     }
 }

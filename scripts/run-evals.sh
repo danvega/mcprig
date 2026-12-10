@@ -183,5 +183,31 @@ h2 = subprocess.run([pre_hook], input=payload_allow_tmp, capture_output=True, te
 assert_eq(json.loads(h2.stdout)["decision"], "allow", "Eval 4 allows safe Swift file edit")
 
 print("  ✓ Eval 4 PASSED: Personal Software Factory PreToolUse guard hooks verified")
-print("[evals] ALL 4 BEHAVIORAL EVALS PASSED.")
+
+# ------------------------------------------------------------------
+# Eval 5: Built-in Switchboard MCP Server (`switchboard-proxy mcp`)
+# ------------------------------------------------------------------
+mcp_input = "\n".join([
+    json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+    json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+    json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "audit_secrets", "arguments": {}}}),
+    json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "estimate_context_budget", "arguments": {}}}),
+]) + "\n"
+
+mcp_res = subprocess.run(
+    [proxy_bin, "mcp", "--home", home],
+    input=mcp_input,
+    capture_output=True,
+    text=True,
+    check=True,
+)
+mcp_lines = [json.loads(l) for l in mcp_res.stdout.strip().splitlines()]
+assert_eq(len(mcp_lines), 4, "Eval 5 built-in MCP server responses")
+assert_eq(mcp_lines[0]["result"]["serverInfo"]["name"], "Switchboard", "Eval 5 serverInfo name")
+assert len(mcp_lines[1]["result"]["tools"]) >= 5, "Eval 5 exposes >= 5 tools"
+audit_text = mcp_lines[2]["result"]["content"][0]["text"]
+assert "exposedPlaintextCount" in audit_text, "Eval 5 audit_secrets output"
+assert "ghp_evalFakeToken1234567890123456789012" not in audit_text, "Eval 5 built-in MCP must never leak raw secrets"
+print("  ✓ Eval 5 PASSED: Built-in Switchboard MCP server (initialize + tools/list + zero-leak audit)")
+print("[evals] ALL 5 BEHAVIORAL EVALS PASSED.")
 PY

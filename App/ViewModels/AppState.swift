@@ -74,6 +74,7 @@ public final class AppState {
     static let logger = Logger(subsystem: "dev.danvega.switchboard", category: "AppState")
     private static let budgetDefaultsKey = "switchboard.contextBudget"
     private static let proxyPathDefaultsKey = "switchboard.proxyBinaryPath"
+    private static let onboardingDismissedKey = "switchboard.onboardingDismissed"
 
     // Navigation & Filters
     public var selectedSection: SidebarSection = .overview
@@ -86,6 +87,9 @@ public final class AppState {
 
     // Settings & Mode (non-secret UI preferences persisted to UserDefaults)
     public var workspaceMode: WorkspaceMode = .demo
+    public var onboardingDismissed: Bool {
+        didSet { UserDefaults.standard.set(onboardingDismissed, forKey: Self.onboardingDismissedKey) }
+    }
     public var contextBudget: TokenEstimator.ContextBudgetPreset {
         didSet { UserDefaults.standard.set(contextBudget.rawValue, forKey: Self.budgetDefaultsKey) }
     }
@@ -102,10 +106,15 @@ public final class AppState {
     public var backups: [ConfigBackup] = []
     public var probeResults: [String: ServerProbeResult] = [:]
     public var probingServerIDs: Set<String> = []
+    /// Cached snapshot-only redactor for SwiftUI `body` rendering (never triggers Keychain IPC on redraw).
+    public private(set) var displayRedactor = SecretRedactor()
 
     // UI Feedback & Sheets
     public var pendingProfilePreview: ProfileSwitchPreview?
     public var pendingSecretMigration: SecretMigrationPreview?
+    public var showingNewServerSheet: Bool = false
+    public var editingServer: MCPServerConfig?
+    public var copyingServer: MCPServerConfig?
     public var statusMessage: String?
     public var errorMessage: String?
     public var isLoading: Bool = false
@@ -134,6 +143,7 @@ public final class AppState {
     }
 
     public init(autoStart: Bool = true) {
+        self.onboardingDismissed = UserDefaults.standard.bool(forKey: Self.onboardingDismissedKey)
         let savedBudgetRaw = UserDefaults.standard.integer(forKey: Self.budgetDefaultsKey)
         self.contextBudget = TokenEstimator.ContextBudgetPreset(rawValue: savedBudgetRaw) ?? .claude200K
 
@@ -333,6 +343,9 @@ public final class AppState {
 
         snapshots = loadedSnapshots
         secretFindings = SecretDetector.scan(snapshots: loadedSnapshots)
+        displayRedactor = SecretRedactor(
+            knownSecrets: SecretDetector.extractPlaintextSecretValues(from: loadedSnapshots)
+        )
         profiles = loadedProfiles
         trafficEvents = loadedTraffic
         backups = loadedBackups
@@ -393,54 +406,6 @@ public final class AppState {
         tasks.withLock {
             $0.status?.cancel()
             $0.status = newTask
-        }
-    }
-}
-
-extension AppState {
-    public var filteredProfiles: [ServerProfile] {
-        guard !searchText.isEmpty else { return profiles }
-        let query = searchText.lowercased()
-        return profiles.filter { profile in
-            profile.name.lowercased().contains(query) ||
-                profile.summary.lowercased().contains(query) ||
-                profile.enabledServerNames.contains { $0.lowercased().contains(query) }
-        }
-    }
-
-    public var filteredExposedSecrets: [SecretFinding] { filterFindings(exposedSecrets) }
-    public var filteredSecuredSecrets: [SecretFinding] { filterFindings(securedSecrets) }
-
-    public var filteredBackups: [ConfigBackup] {
-        guard !searchText.isEmpty else { return backups }
-        let query = searchText.lowercased()
-        return backups.filter { backup in
-            backup.client.displayName.lowercased().contains(query) ||
-                backup.reason.lowercased().contains(query) ||
-                backup.originalPath.lowercased().contains(query)
-        }
-    }
-
-    public var filteredTraffic: [TrafficEvent] {
-        trafficEvents.filter { event in
-            if trafficErrorsOnly && !event.isError { return false }
-            if trafficServerFilter != "All" && event.serverName != trafficServerFilter { return false }
-            guard !searchText.isEmpty else { return true }
-            let query = searchText.lowercased()
-            return event.serverName.lowercased().contains(query) ||
-                event.method.lowercased().contains(query) ||
-                event.redactedPayload.lowercased().contains(query)
-        }
-    }
-
-    private func filterFindings(_ list: [SecretFinding]) -> [SecretFinding] {
-        guard !searchText.isEmpty else { return list }
-        let query = searchText.lowercased()
-        return list.filter { finding in
-            finding.key.lowercased().contains(query) ||
-                finding.serverName.lowercased().contains(query) ||
-                finding.client.displayName.lowercased().contains(query) ||
-                finding.reason.lowercased().contains(query)
         }
     }
 }

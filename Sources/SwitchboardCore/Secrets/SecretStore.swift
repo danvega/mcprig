@@ -61,8 +61,43 @@ public enum KeychainReference {
     }
 }
 
+/// Resolves the active binary's first `keychain-access-groups` entitlement dynamically
+/// so `Switchboard.app` and `switchboard-proxy` share items seamlessly on Developer ID signed builds,
+/// while gracefully returning `nil` on ad-hoc or unsigned local dev builds.
+public enum KeychainAccessGroupResolver {
+    /// Cached once per process since a running binary's code-signing entitlements are immutable.
+    public static let cachedAccessGroup: String? = resolveCurrentSigningAccessGroup()
+
+    public static func currentSigningAccessGroup() -> String? {
+        cachedAccessGroup
+    }
+
+    private static func resolveCurrentSigningAccessGroup() -> String? {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let selfCode = code else {
+            return nil
+        }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(selfCode, [], &staticCode) == errSecSuccess, let sCode = staticCode else {
+            return nil
+        }
+        var infoCF: CFDictionary?
+        let flags = SecCSFlags(rawValue: kSecCSSigningInformation)
+        guard SecCodeCopySigningInformation(sCode, flags, &infoCF) == errSecSuccess,
+              let info = infoCF as? [String: Any],
+              let entitlements = info[kSecCodeInfoEntitlementsDict as String] as? [String: Any],
+              let groups = entitlements["keychain-access-groups"] as? [String],
+              let first = groups.first,
+              !first.isEmpty,
+              !first.contains("$(") else {
+            return nil
+        }
+        return first
+    }
+}
+
 /// Real macOS Keychain implementation using Security.framework with Data Protection Keychain
-/// and optional shared Keychain access group for `Switchboard.app` + `switchboard-proxy`.
+/// and automatic signing access-group resolution + graceful fallback on unsigned local builds (`-34018`).
 public struct KeychainSecretStore: SecretStore, Sendable {
     public let service: String
     public let accessGroup: String?
@@ -71,7 +106,7 @@ public struct KeychainSecretStore: SecretStore, Sendable {
 
     public init(
         service: String = "dev.danvega.switchboard.secrets",
-        accessGroup: String? = nil,
+        accessGroup: String? = KeychainAccessGroupResolver.currentSigningAccessGroup(),
         useDataProtectionKeychain: Bool = true
     ) {
         self.service = service
@@ -79,7 +114,7 @@ public struct KeychainSecretStore: SecretStore, Sendable {
         self.useDataProtectionKeychain = useDataProtectionKeychain
     }
 
-    private func baseQuery(account: String? = nil) -> [String: Any] {
+    private func baseQuery(account: String? = nil, dataProtection: Bool) -> [String: Any] {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -88,11 +123,11 @@ public struct KeychainSecretStore: SecretStore, Sendable {
         if let account {
             query[kSecAttrAccount as String] = account
         }
-        if useDataProtectionKeychain {
+        if dataProtection {
             query[kSecUseDataProtectionKeychain as String] = true
-        }
-        if let accessGroup {
-            query[kSecAttrAccessGroup as String] = accessGroup
+            if let accessGroup {
+                query[kSecAttrAccessGroup as String] = accessGroup
+            }
         }
         return query
     }
@@ -101,8 +136,17 @@ public struct KeychainSecretStore: SecretStore, Sendable {
         guard let data = value.data(using: .utf8) else {
             throw SecretStoreError.encodingFailed
         }
+        do {
+            try performSetSecret(data: data, account: account, dataProtection: useDataProtectionKeychain)
+        } catch let SecretStoreError.keychainStatus(status, _)
+            where status == errSecMissingEntitlement && useDataProtectionKeychain {
+            Self.logger.warning("Data Protection Keychain entitlement unavailable; falling back to login Keychain.")
+            try performSetSecret(data: data, account: account, dataProtection: false)
+        }
+    }
 
-        let query = baseQuery(account: account)
+    private func performSetSecret(data: Data, account: String, dataProtection: Bool) throws {
+        let query = baseQuery(account: account, dataProtection: dataProtection)
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
@@ -130,15 +174,22 @@ public struct KeychainSecretStore: SecretStore, Sendable {
     }
 
     public func getSecret(account: String) throws -> String? {
-        var query = baseQuery(account: account)
+        do {
+            return try performGetSecret(account: account, dataProtection: useDataProtectionKeychain)
+        } catch let SecretStoreError.keychainStatus(status, _)
+            where status == errSecMissingEntitlement && useDataProtectionKeychain {
+            return try performGetSecret(account: account, dataProtection: false)
+        }
+    }
+
+    private func performGetSecret(account: String, dataProtection: Bool) throws -> String? {
+        var query = baseQuery(account: account, dataProtection: dataProtection)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound {
-            return nil
-        }
+        if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess else {
             throw SecretStoreError.keychainStatus(status, "read")
         }
@@ -149,30 +200,42 @@ public struct KeychainSecretStore: SecretStore, Sendable {
     }
 
     public func deleteSecret(account: String) throws {
-        let query = baseQuery(account: account)
-        let status = SecItemDelete(query as CFDictionary)
-        if status == errSecItemNotFound || status == errSecSuccess {
-            return
+        do {
+            try performDeleteSecret(account: account, dataProtection: useDataProtectionKeychain)
+        } catch let SecretStoreError.keychainStatus(status, _)
+            where status == errSecMissingEntitlement && useDataProtectionKeychain {
+            try performDeleteSecret(account: account, dataProtection: false)
         }
+    }
+
+    private func performDeleteSecret(account: String, dataProtection: Bool) throws {
+        let query = baseQuery(account: account, dataProtection: dataProtection)
+        let status = SecItemDelete(query as CFDictionary)
+        if status == errSecItemNotFound || status == errSecSuccess { return }
         throw SecretStoreError.keychainStatus(status, "delete")
     }
 
     public func listAccounts() throws -> [String] {
-        var query = baseQuery()
+        do {
+            return try performListAccounts(dataProtection: useDataProtectionKeychain)
+        } catch let SecretStoreError.keychainStatus(status, _)
+            where status == errSecMissingEntitlement && useDataProtectionKeychain {
+            return try performListAccounts(dataProtection: false)
+        }
+    }
+
+    private func performListAccounts(dataProtection: Bool) throws -> [String] {
+        var query = baseQuery(dataProtection: dataProtection)
         query[kSecReturnAttributes as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitAll
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound {
-            return []
-        }
+        if status == errSecItemNotFound { return [] }
         guard status == errSecSuccess else {
             throw SecretStoreError.keychainStatus(status, "list")
         }
-        guard let items = result as? [[String: Any]] else {
-            return []
-        }
+        guard let items = result as? [[String: Any]] else { return [] }
         return items.compactMap { $0[kSecAttrAccount as String] as? String }.sorted()
     }
 }

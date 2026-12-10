@@ -90,4 +90,76 @@ extension ConfigDocumentStore {
         text.replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
     }
+
+    /// Detects `//` or `/*` comments outside JSON string literals (e.g., Zed/VS Code JSONC files).
+    public static func detectJSONComments(in data: Data) -> Bool {
+        guard let text = String(data: data, encoding: .utf8) else { return false }
+        let chars = Array(text)
+        var inString = false
+        var escaped = false
+        var idx = 0
+
+        while idx < chars.count {
+            let ch = chars[idx]
+            if inString {
+                if escaped {
+                    escaped = false
+                } else if ch == "\\" {
+                    escaped = true
+                } else if ch == "\"" {
+                    inString = false
+                }
+                idx += 1
+                continue
+            }
+            if ch == "\"" {
+                inString = true
+                idx += 1
+                continue
+            }
+            if ch == "/", idx + 1 < chars.count {
+                let next = chars[idx + 1]
+                if next == "/" || next == "*" {
+                    return true
+                }
+            }
+            idx += 1
+        }
+        return false
+    }
+
+    func coerceStringMap(_ raw: Any?) -> [String: String] {
+        guard let dict = raw as? [String: Any] else { return [:] }
+        var out: [String: String] = [:]
+        for (key, value) in dict {
+            if let str = value as? String {
+                out[key] = str
+            } else if let num = value as? NSNumber {
+                out[key] = num.stringValue
+            }
+        }
+        return out
+    }
+
+    func coerceStringArray(_ raw: Any?) -> [String] {
+        guard let array = raw as? [Any] else { return [] }
+        return array.compactMap { elem in
+            if let str = elem as? String { return str }
+            if let num = elem as? NSNumber { return num.stringValue }
+            return nil
+        }
+    }
+
+    func encodePrettyJSON(_ object: [String: Any]) throws -> Data {
+        let data = try JSONSerialization.data(
+            withJSONObject: object,
+            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        )
+        var text = String(data: data, encoding: .utf8) ?? "{}"
+        if !text.hasSuffix("\n") { text.append("\n") }
+        guard let finalData = text.data(using: .utf8) else {
+            throw ConfigStoreError.encodingFailed("Failed UTF-8 encoding")
+        }
+        return finalData
+    }
 }

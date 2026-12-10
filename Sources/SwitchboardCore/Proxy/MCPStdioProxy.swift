@@ -36,6 +36,9 @@ public final class RequestTracker: Sendable {
     public func completeRequest(id: String, at date: Date = Date()) -> (method: String, latencyMs: Double)? {
         state.withLock { storage in
             guard let entry = storage.entries.removeValue(forKey: id) else { return nil }
+            if storage.order.count > maxEntries * 2 {
+                storage.order.removeAll { storage.entries[$0] == nil }
+            }
             return (entry.method, date.timeIntervalSince(entry.startedAt) * 1_000.0)
         }
     }
