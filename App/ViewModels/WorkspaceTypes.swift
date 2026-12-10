@@ -1,0 +1,73 @@
+import Foundation
+
+public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
+    case overview
+    case servers
+    case profiles
+    case secrets
+    case traffic
+    case backups
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .overview: "Overview"
+        case .servers: "Clients & Servers"
+        case .profiles: "Profiles"
+        case .secrets: "Secrets Vault"
+        case .traffic: "Live Traffic"
+        case .backups: "Backups"
+        }
+    }
+
+    public var sfSymbol: String {
+        switch self {
+        case .overview: "gauge.with.dots.needle.50percent"
+        case .servers: "server.rack"
+        case .profiles: "square.stack.3d.up"
+        case .secrets: "key.fill"
+        case .traffic: "waveform.path.ecg"
+        case .backups: "clock.arrow.circlepath"
+        }
+    }
+
+    public var searchPrompt: String {
+        switch self {
+        case .overview: "Filter servers, profiles, or traffic…"
+        case .servers: "Filter servers, tools, env keys, or commands…"
+        case .profiles: "Filter profiles or included servers…"
+        case .secrets: "Filter secret keys, servers, or clients…"
+        case .traffic: "Filter methods, servers, or payloads…"
+        case .backups: "Filter backups by client, reason, or path…"
+        }
+    }
+}
+
+public enum WorkspaceMode: String, CaseIterable, Identifiable {
+    case demo
+    case liveMac
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .demo: "Demo Workspace"
+        case .liveMac: "Live Mac"
+        }
+    }
+
+    public var toolbarLabel: String {
+        switch self {
+        case .demo: "Demo"
+        case .liveMac: "Live Mac"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .demo: "Isolated sample configs — zero changes to your real Mac"
+        case .liveMac: "Scanning real MCP client configs & macOS Keychain"
+        }
+    }
+}

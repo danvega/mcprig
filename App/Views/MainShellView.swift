@@ -28,22 +28,19 @@ struct MainShellView: View {
         )
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if appState.isLoading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .accessibilityLabel("Scanning MCP configurations")
-                }
-
                 Picker("Workspace", selection: Binding(
                     get: { appState.workspaceMode },
-                    set: { next in Task { await appState.switchWorkspaceMode(next) } }
+                    set: { next in
+                        guard next != appState.workspaceMode else { return }
+                        appState.requestWorkspaceModeSwitch(next)
+                    }
                 )) {
                     ForEach(WorkspaceMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
+                        Text(mode.toolbarLabel).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 210)
+                .fixedSize()
                 .help("Switch between safe Demo Workspace and scanning your real Mac (⇧⌘M)")
                 .accessibilityLabel("Workspace Mode")
                 .accessibilityIdentifier("toolbar.workspaceMode")
@@ -70,7 +67,13 @@ struct MainShellView: View {
                 Button {
                     Task { await appState.rescanManually() }
                 } label: {
-                    Label("Rescan", systemImage: "arrow.clockwise")
+                    if appState.isLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                            .accessibilityLabel("Scanning MCP configurations")
+                    } else {
+                        Label("Rescan", systemImage: "arrow.clockwise")
+                    }
                 }
                 .disabled(appState.isLoading)
                 .help("Rescan all MCP client configs (⌘R)")
@@ -220,7 +223,7 @@ struct MainShellView: View {
                 Spacer()
                 if appState.workspaceMode == .demo {
                     Button("Scan Mac") {
-                        Task { await appState.switchWorkspaceMode(.liveMac) }
+                        appState.requestWorkspaceModeSwitch(.liveMac)
                     }
                     .buttonStyle(.link)
                     .font(.caption)

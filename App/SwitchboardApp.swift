@@ -60,7 +60,7 @@ struct SwitchboardApp: App {
 
                 Button(appState.workspaceMode == .demo ? "Switch to Live Mac Scan" : "Switch to Demo Workspace") {
                     let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
-                    Task { await appState.switchWorkspaceMode(next) }
+                    appState.requestWorkspaceModeSwitch(next)
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
 

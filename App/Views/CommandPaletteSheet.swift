@@ -185,7 +185,7 @@ struct CommandPaletteSheet: View {
                 symbol: "laptopcomputer"
             ) {
                 let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
-                Task { await appState.switchWorkspaceMode(next) }
+                appState.requestWorkspaceModeSwitch(next)
             },
             PaletteCommand(
                 id: "act.copyBuiltInMCP",

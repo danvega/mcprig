@@ -42,7 +42,8 @@ struct OverviewView: View {
     }
 
     private var kpiGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 185), spacing: 14)], spacing: 14) {
+        let cols = Array(repeating: GridItem(.flexible(minimum: 150), spacing: 14), count: 4)
+        return LazyVGrid(columns: cols, spacing: 14) {
             kpiCard(
                 title: "Discovered Clients",
                 value: "\(appState.discoveredClients.count)",

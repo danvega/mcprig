@@ -25,7 +25,10 @@ struct SettingsView: View {
             Section("Workspace") {
                 Picker("Active Mode", selection: Binding(
                     get: { appState.workspaceMode },
-                    set: { next in Task { await appState.switchWorkspaceMode(next) } }
+                    set: { next in
+                        guard next != appState.workspaceMode else { return }
+                        appState.requestWorkspaceModeSwitch(next)
+                    }
                 )) {
                     ForEach(WorkspaceMode.allCases) { mode in
                         Text(mode.displayName).tag(mode)

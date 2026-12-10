@@ -3,71 +3,6 @@ import Observation
 import OSLog
 import SwitchboardCore
 
-public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
-    case overview
-    case servers
-    case profiles
-    case secrets
-    case traffic
-    case backups
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .overview: "Overview"
-        case .servers: "Clients & Servers"
-        case .profiles: "Profiles"
-        case .secrets: "Secrets Vault"
-        case .traffic: "Live Traffic"
-        case .backups: "Backups"
-        }
-    }
-
-    public var sfSymbol: String {
-        switch self {
-        case .overview: "gauge.with.dots.needle.50percent"
-        case .servers: "server.rack"
-        case .profiles: "square.stack.3d.up"
-        case .secrets: "key.fill"
-        case .traffic: "waveform.path.ecg"
-        case .backups: "clock.arrow.circlepath"
-        }
-    }
-
-    public var searchPrompt: String {
-        switch self {
-        case .overview: "Filter servers, profiles, or traffic…"
-        case .servers: "Filter servers, tools, env keys, or commands…"
-        case .profiles: "Filter profiles or included servers…"
-        case .secrets: "Filter secret keys, servers, or clients…"
-        case .traffic: "Filter methods, servers, or payloads…"
-        case .backups: "Filter backups by client, reason, or path…"
-        }
-    }
-}
-
-public enum WorkspaceMode: String, CaseIterable, Identifiable {
-    case demo
-    case liveMac
-
-    public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .demo: "Demo Workspace"
-        case .liveMac: "Live Mac"
-        }
-    }
-
-    public var subtitle: String {
-        switch self {
-        case .demo: "Isolated sample configs — zero changes to your real Mac"
-        case .liveMac: "Scanning real MCP client configs & macOS Keychain"
-        }
-    }
-}
-
 @MainActor
 @Observable
 public final class AppState {
@@ -272,20 +207,65 @@ public final class AppState {
         TrafficStore.summarize(filteredTraffic)
     }
 
-    // MARK: - Workspace Lifecycle
+    public func dismissError() { errorMessage = nil }
 
+    func flashStatus(_ message: String) {
+        statusMessage = message
+        let newTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard let self, !Task.isCancelled else { return }
+            if self.statusMessage == message { self.statusMessage = nil }
+        }
+        tasks.withLock {
+            $0.status?.cancel()
+            $0.status = newTask
+        }
+    }
+}
+
+// MARK: - Workspace Lifecycle
+
+extension AppState {
     private struct WorkspaceBootstrap {
         let home: URL
         let storage: URL
         let secrets: any SecretStore
     }
 
-    public func switchWorkspaceMode(_ mode: WorkspaceMode) async {
+    public func requestWorkspaceModeSwitch(_ mode: WorkspaceMode) {
+        let previousMode = workspaceMode
+        workspaceMode = mode
         workspaceGeneration &+= 1
         let gen = workspaceGeneration
         isLoading = true
-        defer { if workspaceGeneration == gen { isLoading = false } }
         errorMessage = nil
+
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.performWorkspaceSwitch(to: mode, previousMode: previousMode, generation: gen)
+        }
+        tasks.withLock {
+            $0.workspaceSwitch?.cancel()
+            $0.workspaceSwitch = task
+        }
+    }
+
+    public func switchWorkspaceMode(_ mode: WorkspaceMode) async {
+        let previousMode = workspaceMode
+        workspaceMode = mode
+        workspaceGeneration &+= 1
+        let gen = workspaceGeneration
+        isLoading = true
+        errorMessage = nil
+        await performWorkspaceSwitch(to: mode, previousMode: previousMode, generation: gen)
+    }
+
+    private func performWorkspaceSwitch(
+        to mode: WorkspaceMode,
+        previousMode: WorkspaceMode,
+        generation gen: UInt64
+    ) async {
+        defer { if workspaceGeneration == gen { isLoading = false } }
 
         do {
             let nextServices: WorkspaceBootstrap
@@ -306,14 +286,15 @@ public final class AppState {
                 nextServices = WorkspaceBootstrap(home: home, storage: storage, secrets: KeychainSecretStore())
             }
 
-            guard workspaceGeneration == gen else { return }
-            workspaceMode = mode
+            guard workspaceGeneration == gen, !Task.isCancelled else { return }
             resetWorkspaceScopedUIState()
             configureServices(home: nextServices.home, storage: nextServices.storage, secrets: nextServices.secrets)
             await reloadAll()
+            guard workspaceGeneration == gen, !Task.isCancelled else { return }
             flashStatus("Switched to \(mode.displayName)")
         } catch {
             guard workspaceGeneration == gen else { return }
+            workspaceMode = previousMode
             errorMessage = "Failed to initialize \(mode.displayName): \(error.localizedDescription)"
             Self.logger.error("Workspace switch failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -413,21 +394,6 @@ public final class AppState {
         tasks.withLock {
             $0.polling?.cancel()
             $0.polling = newTask
-        }
-    }
-
-    public func dismissError() { errorMessage = nil }
-
-    func flashStatus(_ message: String) {
-        statusMessage = message
-        let newTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
-            guard let self, !Task.isCancelled else { return }
-            if self.statusMessage == message { self.statusMessage = nil }
-        }
-        tasks.withLock {
-            $0.status?.cancel()
-            $0.status = newTask
         }
     }
 }
