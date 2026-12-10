@@ -63,11 +63,13 @@ struct SwitchboardApp: App {
                 }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
 
-                Button(appState.workspaceMode == .demo ? "Switch to Live Mac Scan" : "Switch to Demo Workspace") {
-                    let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
-                    appState.requestWorkspaceModeSwitch(next)
+                if !appState.hideDemoWorkspace {
+                    Button(appState.workspaceMode == .demo ? "Switch to Live Mac Scan" : "Switch to Demo Workspace") {
+                        let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
+                        appState.requestWorkspaceModeSwitch(next)
+                    }
+                    .keyboardShortcut("m", modifiers: [.command, .shift])
                 }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
 
                 Divider()
 

@@ -23,23 +23,33 @@ struct SettingsView: View {
 
         return Form {
             Section("Workspace") {
-                Picker("Active Mode", selection: Binding(
-                    get: { appState.workspaceMode },
-                    set: { next in
-                        guard next != appState.workspaceMode else { return }
-                        appState.requestWorkspaceModeSwitch(next)
-                    }
-                )) {
-                    ForEach(WorkspaceMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("settings.workspaceMode")
+                Toggle("Hide Demo Workspace", isOn: $bindableState.hideDemoWorkspace)
+                    .accessibilityIdentifier("settings.hideDemoWorkspace")
 
-                Text(appState.workspaceMode.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if !appState.hideDemoWorkspace {
+                    Picker("Active Mode", selection: Binding(
+                        get: { appState.workspaceMode },
+                        set: { next in
+                            guard next != appState.workspaceMode else { return }
+                            appState.requestWorkspaceModeSwitch(next)
+                        }
+                    )) {
+                        ForEach(WorkspaceMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("settings.workspaceMode")
+                }
+
+                Text(
+                    appState.hideDemoWorkspace
+                        ? "Demo switcher is hidden from the toolbar and Switchboard launches in Live Mac. " +
+                          "Turn this off anytime for safe demos or recordings."
+                        : appState.workspaceMode.subtitle
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Section("Token Budget & Proxy") {

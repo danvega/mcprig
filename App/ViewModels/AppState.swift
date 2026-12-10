@@ -10,6 +10,7 @@ public final class AppState {
     private static let budgetDefaultsKey = "switchboard.contextBudget"
     private static let proxyPathDefaultsKey = "switchboard.proxyBinaryPath"
     private static let onboardingDismissedKey = "switchboard.onboardingDismissed"
+    private static let hideDemoDefaultsKey = "switchboard.hideDemoWorkspace"
 
     // Navigation & Filters
     public var selectedSection: SidebarSection = .overview
@@ -22,6 +23,14 @@ public final class AppState {
 
     // Settings & Mode (non-secret UI preferences persisted to UserDefaults)
     public var workspaceMode: WorkspaceMode = .demo
+    public var hideDemoWorkspace: Bool {
+        didSet {
+            UserDefaults.standard.set(hideDemoWorkspace, forKey: Self.hideDemoDefaultsKey)
+            if hideDemoWorkspace && workspaceMode == .demo {
+                requestWorkspaceModeSwitch(.liveMac)
+            }
+        }
+    }
     public var onboardingDismissed: Bool {
         didSet { UserDefaults.standard.set(onboardingDismissed, forKey: Self.onboardingDismissedKey) }
     }
@@ -91,6 +100,9 @@ public final class AppState {
     }
 
     public init(autoStart: Bool = true) {
+        let hideDemo = UserDefaults.standard.bool(forKey: Self.hideDemoDefaultsKey)
+        self.hideDemoWorkspace = hideDemo
+        self.workspaceMode = hideDemo ? .liveMac : .demo
         self.onboardingDismissed = UserDefaults.standard.bool(forKey: Self.onboardingDismissedKey)
         let savedBudgetRaw = UserDefaults.standard.integer(forKey: Self.budgetDefaultsKey)
         self.contextBudget = TokenEstimator.ContextBudgetPreset(rawValue: savedBudgetRaw) ?? .claude200K
@@ -113,9 +125,10 @@ public final class AppState {
         self.licenseManager = LicenseManager(storageRoot: storage)
 
         if autoStart {
+            let initialMode: WorkspaceMode = hideDemo ? .liveMac : .demo
             let task = Task { [weak self] in
                 guard let self else { return }
-                await self.switchWorkspaceMode(.demo)
+                await self.switchWorkspaceMode(initialMode)
                 self.startLiveTrafficPolling()
             }
             tasks.withLock { $0.workspaceSwitch = task }

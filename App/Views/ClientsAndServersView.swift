@@ -119,10 +119,12 @@ struct ClientsAndServersView: View {
                 }
                 .buttonStyle(.borderedProminent)
             } else {
-                Button("Try Demo Workspace") {
-                    appState.requestWorkspaceModeSwitch(.demo)
+                if !appState.hideDemoWorkspace {
+                    Button("Try Demo Workspace") {
+                        appState.requestWorkspaceModeSwitch(.demo)
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
                 Button("Rescan") {
                     Task { await appState.rescanManually() }
                 }

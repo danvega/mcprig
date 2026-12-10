@@ -33,22 +33,24 @@ struct MainShellView: View {
         )
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Picker("Workspace", selection: Binding(
-                    get: { appState.workspaceMode },
-                    set: { next in
-                        guard next != appState.workspaceMode else { return }
-                        appState.requestWorkspaceModeSwitch(next)
+                if !appState.hideDemoWorkspace {
+                    Picker("Workspace", selection: Binding(
+                        get: { appState.workspaceMode },
+                        set: { next in
+                            guard next != appState.workspaceMode else { return }
+                            appState.requestWorkspaceModeSwitch(next)
+                        }
+                    )) {
+                        ForEach(WorkspaceMode.allCases) { mode in
+                            Text(mode.toolbarLabel).tag(mode)
+                        }
                     }
-                )) {
-                    ForEach(WorkspaceMode.allCases) { mode in
-                        Text(mode.toolbarLabel).tag(mode)
-                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Switch between safe Demo Workspace and scanning your real Mac (⇧⌘M)")
+                    .accessibilityLabel("Workspace Mode")
+                    .accessibilityIdentifier("toolbar.workspaceMode")
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help("Switch between safe Demo Workspace and scanning your real Mac (⇧⌘M)")
-                .accessibilityLabel("Workspace Mode")
-                .accessibilityIdentifier("toolbar.workspaceMode")
 
                 Button {
                     appState.showingCommandPalette = true
@@ -236,6 +238,15 @@ struct MainShellView: View {
                     .buttonStyle(.link)
                     .font(.caption)
                     .accessibilityIdentifier("sidebar.scanMyMac")
+                } else if !appState.hideDemoWorkspace {
+                    Button("Hide Demo") {
+                        appState.hideDemoWorkspace = true
+                        appState.flashStatus("Demo Workspace hidden (re-enable anytime in Settings)")
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .help("Remove the Demo switcher from the toolbar and always launch in Live Mac")
+                    .accessibilityIdentifier("sidebar.hideDemo")
                 }
             }
             .frame(minHeight: 18)

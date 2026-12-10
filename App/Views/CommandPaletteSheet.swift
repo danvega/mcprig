@@ -176,16 +176,15 @@ struct CommandPaletteSheet: View {
                 Task { await appState.rescanManually() }
             },
             PaletteCommand(
-                id: "act.toggleMode",
-                title: appState.workspaceMode == .demo ? "Switch to Live Mac Scan" : "Switch to Demo Workspace",
-                subtitle: appState.workspaceMode == .demo
-                    ? "Scan real MCP client files and macOS Keychain (⇧⌘M)"
-                    : "Switch back to isolated sample configs (⇧⌘M)",
+                id: "act.toggleHideDemo",
+                title: appState.hideDemoWorkspace ? "Show Demo Workspace in Toolbar" : "Hide Demo Workspace from Toolbar",
+                subtitle: appState.hideDemoWorkspace
+                    ? "Restore Demo / Live switcher for safe testing or recordings"
+                    : "Remove Demo switcher and always launch in Live Mac",
                 category: "Workspace",
-                symbol: "laptopcomputer"
+                symbol: appState.hideDemoWorkspace ? "eye" : "eye.slash"
             ) {
-                let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
-                appState.requestWorkspaceModeSwitch(next)
+                appState.hideDemoWorkspace.toggle()
             },
             PaletteCommand(
                 id: "act.copyBuiltInMCP",
@@ -197,6 +196,23 @@ struct CommandPaletteSheet: View {
                 appState.copyBuiltInMCPServerConfig()
             },
         ]
+
+        if !appState.hideDemoWorkspace {
+            list.append(
+                PaletteCommand(
+                    id: "act.toggleMode",
+                    title: appState.workspaceMode == .demo ? "Switch to Live Mac Scan" : "Switch to Demo Workspace",
+                    subtitle: appState.workspaceMode == .demo
+                        ? "Scan real MCP client files and macOS Keychain (⇧⌘M)"
+                        : "Switch back to isolated sample configs (⇧⌘M)",
+                    category: "Workspace",
+                    symbol: "laptopcomputer"
+                ) {
+                    let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
+                    appState.requestWorkspaceModeSwitch(next)
+                }
+            )
+        }
 
         if !appState.migratableExposedSecrets.isEmpty {
             list.append(
