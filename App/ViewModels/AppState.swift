@@ -24,7 +24,7 @@ public final class AppState {
     public var trafficServerFilter: String = "All"
 
     // Settings & Mode (non-secret UI preferences persisted to UserDefaults)
-    public var workspaceMode: WorkspaceMode = .demo
+    public var workspaceMode: WorkspaceMode = .liveMac
     public var hideDemoWorkspace: Bool {
         didSet {
             UserDefaults.standard.set(hideDemoWorkspace, forKey: Self.hideDemoDefaultsKey)
@@ -117,7 +117,7 @@ public final class AppState {
     public init(autoStart: Bool = true) {
         let hideDemo = UserDefaults.standard.bool(forKey: Self.hideDemoDefaultsKey)
         self.hideDemoWorkspace = hideDemo
-        self.workspaceMode = hideDemo ? .liveMac : .demo
+        self.workspaceMode = .liveMac
         self.onboardingDismissed = UserDefaults.standard.bool(forKey: Self.onboardingDismissedKey)
         let savedBudgetRaw = UserDefaults.standard.integer(forKey: Self.budgetDefaultsKey)
         self.contextBudget = TokenEstimator.ContextBudgetPreset(rawValue: savedBudgetRaw) ?? .claude200K
@@ -149,10 +149,9 @@ public final class AppState {
 
         if autoStart {
             applySystemAppearance()
-            let initialMode: WorkspaceMode = hideDemo ? .liveMac : .demo
             let task = Task { [weak self] in
                 guard let self else { return }
-                await self.switchWorkspaceMode(initialMode)
+                await self.switchWorkspaceMode(.liveMac, announce: false)
                 self.startLiveTrafficPolling()
             }
             tasks.withLock { $0.workspaceSwitch = task }
@@ -289,20 +288,21 @@ extension AppState {
         }
     }
 
-    public func switchWorkspaceMode(_ mode: WorkspaceMode) async {
+    public func switchWorkspaceMode(_ mode: WorkspaceMode, announce: Bool = true) async {
         let previousMode = workspaceMode
         workspaceMode = mode
         workspaceGeneration &+= 1
         let gen = workspaceGeneration
         isLoading = true
         errorMessage = nil
-        await performWorkspaceSwitch(to: mode, previousMode: previousMode, generation: gen)
+        await performWorkspaceSwitch(to: mode, previousMode: previousMode, generation: gen, announce: announce)
     }
 
     private func performWorkspaceSwitch(
         to mode: WorkspaceMode,
         previousMode: WorkspaceMode,
-        generation gen: UInt64
+        generation gen: UInt64,
+        announce: Bool = true
     ) async {
         defer { if workspaceGeneration == gen { isLoading = false } }
 
@@ -330,7 +330,9 @@ extension AppState {
             await inspector.configure(storageRoot: nextServices.storage)
             await reloadAll(resetWorkspaceUI: true)
             guard workspaceGeneration == gen, !Task.isCancelled else { return }
-            flashStatus("Switched to \(mode.displayName)")
+            if announce {
+                flashStatus("Switched to \(mode.displayName)")
+            }
         } catch {
             guard workspaceGeneration == gen else { return }
             workspaceMode = previousMode

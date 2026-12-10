@@ -12,6 +12,9 @@ struct OverviewView: View {
                     OnboardingQuickStartCard()
                 }
                 kpiGrid
+                if appState.workspaceMode == .liveMac && !appState.isLoading && appState.allServers.isEmpty {
+                    emptyLiveMacBanner
+                }
                 if !appState.quarantinedAlerts.isEmpty {
                     quarantineBanner
                 }
@@ -168,6 +171,34 @@ struct OverviewView: View {
 }
 
 private extension OverviewView {
+    var emptyLiveMacBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "sparkles")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("No MCP servers detected on your Mac yet")
+                    .font(.headline)
+                Text("Add your first server, test one in Playground, or explore sample data in the Demo Workspace.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Add Server") {
+                appState.showingNewServerSheet = true
+            }
+            .buttonStyle(.borderedProminent)
+            if !appState.hideDemoWorkspace {
+                Button("Try Demo") {
+                    appState.requestWorkspaceModeSwitch(.demo)
+                }
+            }
+        }
+        .padding(14)
+        .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor.opacity(0.28), lineWidth: 1))
+    }
+
     var malformedConfigBanner: some View {
         let names = appState.malformedClients.map(\.client.displayName).joined(separator: ", ")
         return HStack(spacing: 12) {
