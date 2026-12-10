@@ -391,7 +391,7 @@ private extension MCPInspectorView {
                         tint: .indigo
                     ) {
                         if appState.workspaceMode == .demo {
-                            Task { await appState.connectInspector() }
+                            Task { await appState.connectInspector(simulatedDemo: true) }
                         } else {
                             inspector.applyStarter(.localBinary, bundledProxyPath: appState.bundledProxyBinaryPath)
                         }

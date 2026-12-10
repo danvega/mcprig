@@ -98,4 +98,93 @@ extension MCPInspectorSession {
         }
         return makeExecutionResult(from: result, startTime: start)
     }
+
+    static func detectStatelessProtocolVersion(from response: [String: Any]) -> String? {
+        guard let errObj = response["error"] as? [String: Any] else { return nil }
+        let code = errObj["code"] as? Int
+        let msg = ((errObj["message"] as? String) ?? "").lowercased()
+        guard code == -32022 || msg.contains("does not support the initialize handshake") else { return nil }
+        if let data = errObj["data"] as? [String: Any],
+           let supported = data["supported"] as? [String],
+           let first = supported.first, !first.isEmpty {
+            return first
+        }
+        return "2026-07-28"
+    }
+
+    func finishStatelessHTTPConnect(version: String, start: Date) async throws -> ConnectOutcome {
+        if case .http(let transport, let sessionID, _) = mode {
+            mode = .http(transport, sessionID: sessionID, statelessProtocolVersion: version)
+        }
+        appendWire(
+            direction: .system,
+            method: nil,
+            summary: "Negotiated stateless MCP \(version) (no initialize handshake required)",
+            payload: ""
+        )
+
+        let toolsResult = (try? await sendRPC(method: "tools/list", params: [:])) ?? [:]
+        let tools = InspectorSchemaParser.decodeTools(from: toolsResult, redactor: redactor)
+        let resourcesResult = (try? await sendRPC(method: "resources/list", params: [:])) ?? [:]
+        let resources = InspectorSchemaParser.decodeResources(from: resourcesResult, redactor: redactor)
+        let templatesResult = (try? await sendRPC(method: "resources/templates/list", params: [:])) ?? [:]
+        let templates = InspectorSchemaParser.decodeResourceTemplates(from: templatesResult, redactor: redactor)
+        let promptsResult = (try? await sendRPC(method: "prompts/list", params: [:])) ?? [:]
+        let prompts = InspectorSchemaParser.decodePrompts(from: promptsResult, redactor: redactor)
+
+        let meta = (toolsResult["_meta"] as? [String: Any])
+            ?? (resourcesResult["_meta"] as? [String: Any])
+            ?? (promptsResult["_meta"] as? [String: Any])
+        let serverInfoDict = meta?["io.modelcontextprotocol/serverInfo"] as? [String: Any]
+        let name = redactor.redact((serverInfoDict?["name"] as? String) ?? "Stateless MCP Server")
+        let serverVer = serverInfoDict?["version"] as? String
+        let latency = Date().timeIntervalSince(start) * 1_000.0
+        let info = InspectorServerInfo(
+            name: name,
+            version: serverVer,
+            protocolVersion: "\(version) stateless",
+            capabilities: InspectorCapabilities(
+                tools: !tools.isEmpty,
+                resources: !resources.isEmpty || !templates.isEmpty,
+                prompts: !prompts.isEmpty,
+                logging: false
+            ),
+            connectLatencyMs: latency,
+            isSimulated: false
+        )
+        return ConnectOutcome(
+            serverInfo: info,
+            tools: tools,
+            resources: resources,
+            resourceTemplates: templates,
+            prompts: prompts,
+            wireEntries: wireLog
+        )
+    }
+
+    func parseServerInfo(from result: [String: Any], latencyMs: Double) -> InspectorServerInfo {
+        let info = result["serverInfo"] as? [String: Any]
+        let name = redactor.redact((info?["name"] as? String) ?? "MCP Server")
+        let version = info?["version"] as? String
+        let protocolVersion = (result["protocolVersion"] as? String) ?? "2024-11-05"
+        let capsDict = (result["capabilities"] as? [String: Any]) ?? [:]
+        // Default tools=true if server omitted capabilities object so older/minimal servers still list tools.
+        let caps = InspectorCapabilities(
+            tools: capsDict["tools"] != nil || capsDict.isEmpty,
+            resources: capsDict["resources"] != nil,
+            prompts: capsDict["prompts"] != nil,
+            logging: capsDict["logging"] != nil
+        )
+        let sessionID: String?
+        if case .http(_, let sid, _) = mode { sessionID = sid } else { sessionID = nil }
+        return InspectorServerInfo(
+            name: name,
+            version: version,
+            protocolVersion: protocolVersion,
+            capabilities: caps,
+            sessionID: sessionID,
+            connectLatencyMs: latencyMs,
+            isSimulated: false
+        )
+    }
 }

@@ -16,17 +16,17 @@ public actor MCPInspectorSession {
     private static let logger = Logger(subsystem: "dev.danvega.switchboard", category: "MCPInspectorSession")
     private static let maxWireEntries = 300
 
-    private enum Mode {
+    enum Mode {
         case disconnected
         case demo(InspectorTarget)
         case stdio(MCPStdioClientTransport)
-        case http(MCPHTTPClientTransport, sessionID: String?)
+        case http(MCPHTTPClientTransport, sessionID: String?, statelessProtocolVersion: String?)
     }
 
-    private var mode: Mode = .disconnected
+    var mode: Mode = .disconnected
     private var nextRequestID: Int = 1
     var redactor = SecretRedactor()
-    private var wireLog: [InspectorWireEntry] = []
+    var wireLog: [InspectorWireEntry] = []
     private let httpExecutor: MCPHTTPClientTransport.HTTPExecutor?
 
     var isDemoMode: Bool {
@@ -93,9 +93,13 @@ public actor MCPInspectorSession {
             let initParams: [String: Any] = [
                 "protocolVersion": "2024-11-05",
                 "capabilities": [String: Any](),
-                "clientInfo": ["name": "Switchboard Inspector", "version": "1.0.0"],
+                "clientInfo": ["name": "Switchboard Server Lab", "version": "1.0.0"],
             ]
-            let initResult = try await sendRPC(method: "initialize", params: initParams)
+            let initResponse = try await sendRawRPCObject(method: "initialize", params: initParams)
+            if let statelessVersion = Self.detectStatelessProtocolVersion(from: initResponse) {
+                return try await finishStatelessHTTPConnect(version: statelessVersion, start: start)
+            }
+            let initResult = try unpackRPCResult(from: initResponse)
             try await sendNotification(method: "notifications/initialized", params: [:])
 
             let latency = Date().timeIntervalSince(start) * 1_000.0
@@ -298,7 +302,7 @@ extension MCPInspectorSession {
 
         redactor = SecretRedactor(knownSecrets: secrets)
         let transport = MCPHTTPClientTransport(endpointURL: url, headers: resolvedHeaders, executor: httpExecutor)
-        mode = .http(transport, sessionID: nil)
+        mode = .http(transport, sessionID: nil, statelessProtocolVersion: nil)
         appendWire(direction: .system, method: nil, summary: "Connecting HTTP MCP endpoint \(urlString)", payload: "")
     }
 
@@ -312,23 +316,47 @@ extension MCPInspectorSession {
         switch mode {
         case .stdio(let transport):
             try transport.sendNotification(line: line)
-        case .http(let transport, let sessionID):
-            let (_, nextSession) = try await transport.post(body: data, sessionID: sessionID)
-            mode = .http(transport, sessionID: nextSession)
+        case .http(let transport, let sessionID, let statelessVer):
+            let (_, nextSession) = try await transport.post(
+                body: data,
+                method: method,
+                protocolVersion: statelessVer,
+                sessionID: sessionID
+            )
+            mode = .http(transport, sessionID: nextSession, statelessProtocolVersion: statelessVer)
         case .demo, .disconnected:
             break
         }
     }
 
     func sendRPC(method: String, params: [String: Any]) async throws -> [String: Any] {
+        let obj = try await sendRawRPCObject(method: method, params: params)
+        return try unpackRPCResult(from: obj)
+    }
+
+    private func sendRawRPCObject(method: String, params: [String: Any]) async throws -> [String: Any] {
         let idNum = nextRequestID
         nextRequestID += 1
         let idStr = String(idNum)
+        var effectiveParams = params
+        var statelessVersion: String?
+        if case .http(_, _, let ver) = mode, let ver {
+            statelessVersion = ver
+            var meta = (effectiveParams["_meta"] as? [String: Any]) ?? [:]
+            if meta["io.modelcontextprotocol/protocolVersion"] == nil {
+                meta["io.modelcontextprotocol/protocolVersion"] = ver
+            }
+            if meta["io.modelcontextprotocol/clientCapabilities"] == nil {
+                meta["io.modelcontextprotocol/clientCapabilities"] = [String: Any]()
+            }
+            effectiveParams["_meta"] = meta
+        }
+
         let frame: [String: Any] = [
             "jsonrpc": "2.0",
             "id": idNum,
             "method": method,
-            "params": params,
+            "params": effectiveParams,
         ]
         let reqData = try JSONSerialization.data(withJSONObject: frame, options: [.sortedKeys])
         // swiftlint:disable:next optional_data_string_conversion
@@ -339,9 +367,16 @@ extension MCPInspectorSession {
         switch mode {
         case .stdio(let transport):
             respData = try await transport.sendRequest(id: idStr, method: method, line: reqLine)
-        case .http(let transport, let sessionID):
-            let (body, nextSession) = try await transport.post(body: reqData, sessionID: sessionID)
-            mode = .http(transport, sessionID: nextSession)
+        case .http(let transport, let sessionID, let statelessVer):
+            let targetName = effectiveParams["name"] as? String
+            let (body, nextSession) = try await transport.post(
+                body: reqData,
+                method: method,
+                targetName: targetName,
+                protocolVersion: statelessVersion,
+                sessionID: sessionID
+            )
+            mode = .http(transport, sessionID: nextSession, statelessProtocolVersion: statelessVer)
             guard let body else {
                 throw MCPInspectorError.protocolError("Empty HTTP response body for '\(method)'.")
             }
@@ -355,40 +390,20 @@ extension MCPInspectorSession {
         appendWire(direction: .received, method: method, summary: "#\(idNum) response", payload: redactor.redact(rawResp))
 
         guard let obj = try? JSONSerialization.jsonObject(with: respData) as? [String: Any] else {
-            throw MCPInspectorError.protocolError("Invalid JSON-RPC response from server: \(redactor.redact(String(rawResp.prefix(200))))")
+            throw MCPInspectorError.protocolError(
+                "Invalid JSON-RPC response from server: \(redactor.redact(String(rawResp.prefix(200))))"
+            )
         }
+        return obj
+    }
+
+    private func unpackRPCResult(from obj: [String: Any]) throws -> [String: Any] {
         if let errObj = obj["error"] as? [String: Any] {
             let code = (errObj["code"] as? Int).map { " (\($0))" } ?? ""
             let msg = (errObj["message"] as? String) ?? "JSON-RPC error"
             throw MCPInspectorError.protocolError("\(redactor.redact(msg))\(code)")
         }
         return (obj["result"] as? [String: Any]) ?? [:]
-    }
-
-    private func parseServerInfo(from result: [String: Any], latencyMs: Double) -> InspectorServerInfo {
-        let info = result["serverInfo"] as? [String: Any]
-        let name = redactor.redact((info?["name"] as? String) ?? "MCP Server")
-        let version = info?["version"] as? String
-        let protocolVersion = (result["protocolVersion"] as? String) ?? "2024-11-05"
-        let capsDict = (result["capabilities"] as? [String: Any]) ?? [:]
-        // Default tools=true if server omitted capabilities object so older/minimal servers still list tools.
-        let caps = InspectorCapabilities(
-            tools: capsDict["tools"] != nil || capsDict.isEmpty,
-            resources: capsDict["resources"] != nil,
-            prompts: capsDict["prompts"] != nil,
-            logging: capsDict["logging"] != nil
-        )
-        let sessionID: String?
-        if case .http(_, let sid) = mode { sessionID = sid } else { sessionID = nil }
-        return InspectorServerInfo(
-            name: name,
-            version: version,
-            protocolVersion: protocolVersion,
-            capabilities: caps,
-            sessionID: sessionID,
-            connectLatencyMs: latencyMs,
-            isSimulated: false
-        )
     }
 
     func makeExecutionResult(from result: [String: Any], startTime: Date) -> InspectorExecutionResult {

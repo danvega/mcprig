@@ -28,6 +28,9 @@ struct MCPHTTPClientTransport: Sendable {
 
     func post(
         body: Data,
+        method: String,
+        targetName: String? = nil,
+        protocolVersion: String? = nil,
         sessionID: String?,
         timeoutSeconds: TimeInterval = 15.0
     ) async throws -> (json: Data?, sessionID: String?) {
@@ -37,6 +40,13 @@ struct MCPHTTPClientTransport: Sendable {
         req.timeoutInterval = timeoutSeconds
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
+        req.setValue(method, forHTTPHeaderField: "Mcp-Method")
+        if let targetName, !targetName.isEmpty {
+            req.setValue(targetName, forHTTPHeaderField: "Mcp-Name")
+        }
+        if let protocolVersion, !protocolVersion.isEmpty {
+            req.setValue(protocolVersion, forHTTPHeaderField: "MCP-Protocol-Version")
+        }
         if let sessionID, !sessionID.isEmpty {
             req.setValue(sessionID, forHTTPHeaderField: "Mcp-Session-Id")
         }
@@ -45,6 +55,13 @@ struct MCPHTTPClientTransport: Sendable {
         }
 
         let reply = try await executor(req)
+        if reply.statusCode == 400, !reply.body.isEmpty {
+            let extracted = Self.extractJSONPayload(from: reply.body, contentType: reply.contentType)
+            if let obj = try? JSONSerialization.jsonObject(with: extracted) as? [String: Any],
+               obj["jsonrpc"] != nil, obj["error"] != nil {
+                return (extracted, reply.sessionID ?? sessionID)
+            }
+        }
         guard (200..<300).contains(reply.statusCode) else {
             // swiftlint:disable:next optional_data_string_conversion
             let preview = String(decoding: reply.body.prefix(400), as: UTF8.self)

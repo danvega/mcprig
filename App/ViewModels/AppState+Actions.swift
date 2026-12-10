@@ -412,15 +412,15 @@ extension AppState {
 
     // MARK: - MCP Inspector Coordination
 
-    public func connectInspector() async {
-        await inspector.connect(secretStore: secretStore, simulatedDemo: workspaceMode == .demo)
+    public func connectInspector(simulatedDemo: Bool = false) async {
+        await inspector.connect(secretStore: secretStore, simulatedDemo: simulatedDemo)
     }
 
     public func openInInspector(_ server: MCPServerConfig) {
         inspector.loadFromServer(server)
         selectedSection = .inspector
         Task {
-            await connectInspector()
+            await connectInspector(simulatedDemo: workspaceMode == .demo)
         }
     }
 

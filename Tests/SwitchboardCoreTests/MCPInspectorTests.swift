@@ -276,4 +276,63 @@ struct MCPInspectorTests {
         let afterDelete = try await targetStore.deleteTarget(id: saved.id)
         #expect(afterDelete.isEmpty)
     }
+
+    @Test("MCP 2026-07-28 stateless HTTP auto-negotiates after -32022 and sends Mcp-Method, Mcp-Name, and _meta")
+    func statelessMCP2026Negotiation() async throws {
+        let sawToolCallName = OSAllocatedUnfairLock(initialState: "")
+        let session = MCPInspectorSession(httpExecutor: { request in
+            let mcpMethod = request.value(forHTTPHeaderField: "Mcp-Method") ?? ""
+            let body = request.httpBody ?? Data()
+            let obj = (try? JSONSerialization.jsonObject(with: body) as? [String: Any]) ?? [:]
+            let params = (obj["params"] as? [String: Any]) ?? [:]
+            let meta = (params["_meta"] as? [String: Any]) ?? [:]
+
+            if mcpMethod == "initialize" {
+                let err = #"{"jsonrpc":"2.0","id":1,"error":{"code":-32022,"# +
+                    #""message":"does not support the initialize handshake","data":{"supported":["2026-07-28"]}}}"#
+                return MCPHTTPClientTransport.Reply(
+                    statusCode: 400, body: Data(err.utf8), contentType: "application/json", sessionID: nil
+                )
+            }
+            guard meta["io.modelcontextprotocol/protocolVersion"] as? String == "2026-07-28",
+                  meta["io.modelcontextprotocol/clientCapabilities"] != nil else {
+                let err = #"{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"missing _meta"}}"#
+                return MCPHTTPClientTransport.Reply(
+                    statusCode: 400, body: Data(err.utf8), contentType: "application/json", sessionID: nil
+                )
+            }
+            if mcpMethod == "tools/list" {
+                let res = #"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get-menu","description":"Menu","# +
+                    #""inputSchema":{"type":"object","properties":{}}}],"# +
+                    #""_meta":{"io.modelcontextprotocol/serverInfo":{"name":"coffee-orders","version":"1.0.0"}}}}"#
+                return MCPHTTPClientTransport.Reply(
+                    statusCode: 200, body: Data(res.utf8), contentType: "application/json", sessionID: nil
+                )
+            }
+            if mcpMethod == "tools/call" {
+                let nameHeader = request.value(forHTTPHeaderField: "Mcp-Name") ?? ""
+                sawToolCallName.withLock { $0 = nameHeader }
+                let res = #"{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"Latte $4.50"}]}}"#
+                return MCPHTTPClientTransport.Reply(
+                    statusCode: 200, body: Data(res.utf8), contentType: "application/json", sessionID: nil
+                )
+            }
+            let empty = #"{"jsonrpc":"2.0","id":9,"result":{}}"#
+            return MCPHTTPClientTransport.Reply(
+                statusCode: 200, body: Data(empty.utf8), contentType: "application/json", sessionID: nil
+            )
+        })
+
+        let target = InspectorTarget(name: "Coffee Orders", transport: .http, url: "http://localhost:8080/mcp")
+        let outcome = try await session.connect(target: target, secretStore: InMemorySecretStore())
+        #expect(outcome.serverInfo.name == "coffee-orders")
+        #expect(outcome.serverInfo.version == "1.0.0")
+        #expect(outcome.serverInfo.protocolVersion.contains("2026-07-28"))
+        #expect(outcome.tools.map(\.name) == ["get-menu"])
+
+        let call = try await session.callTool(name: "get-menu", argumentsJSON: "{}")
+        #expect(call.succeeded == true)
+        #expect(call.blocks.first?.text == "Latte $4.50")
+        #expect(sawToolCallName.withLock { $0 } == "get-menu")
+    }
 }
