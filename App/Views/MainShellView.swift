@@ -6,6 +6,7 @@ struct MainShellView: View {
 
     var body: some View {
         @Bindable var bindableState = appState
+        @Bindable var bindableInspector = appState.inspector
 
         NavigationSplitView {
             sidebar
@@ -127,6 +128,14 @@ struct MainShellView: View {
         }
         .sheet(item: $bindableState.pendingImportBundle) { bundle in
             TeamBundleImportSheet(bundle: bundle)
+                .environment(appState)
+        }
+        .sheet(isPresented: $bindableInspector.showingSaveTargetSheet) {
+            SaveLabTargetSheet(existing: nil)
+                .environment(appState)
+        }
+        .sheet(item: $bindableInspector.renamingTarget) { target in
+            SaveLabTargetSheet(existing: target)
                 .environment(appState)
         }
     }

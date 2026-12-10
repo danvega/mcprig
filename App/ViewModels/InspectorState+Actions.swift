@@ -248,4 +248,58 @@ extension InspectorState {
         rawArgumentsJSON = item.argumentsJSON
         await runSelectedTool()
     }
+
+    public func suggestedSaveName() -> String {
+        let current = activeTarget.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !InspectorTarget.genericPlaceholderNames.contains(current) {
+            return current
+        }
+        if let liveName = serverInfo?.name.trimmingCharacters(in: .whitespacesAndNewlines),
+           !liveName.isEmpty, liveName != "MCP Server", liveName != "Stateless MCP Server" {
+            return liveName
+        }
+        if activeTarget.transport == .http, let host = URL(string: activeTarget.url)?.host {
+            return host
+        }
+        let trimmedCmd = activeTarget.command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedCmd.isEmpty else { return "My MCP Server" }
+        let cmdBase = URL(fileURLWithPath: trimmedCmd).lastPathComponent
+        return cmdBase.isEmpty ? "My MCP Server" : cmdBase
+    }
+
+    public func saveCurrentTarget(named customName: String) async {
+        let clean = customName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty {
+            activeTarget.name = clean
+        }
+        await saveCurrentTarget()
+    }
+
+    public func renameSavedTarget(id: UUID, newName: String) async {
+        guard let store = targetStore else { return }
+        do {
+            savedTargets = try await store.renameTarget(id: id, newName: newName)
+            if activeTarget.id == id {
+                activeTarget.name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        } catch {
+            connectionError = "Could not rename target: \(error.localizedDescription)"
+        }
+    }
+
+    func recordSuccessfulConnection(serverName: String) async {
+        syncArgumentsFromLine()
+        let currentName = activeTarget.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if InspectorTarget.genericPlaceholderNames.contains(currentName) {
+            if let existing = savedTargets.first(where: { $0.matchesEndpoint(of: activeTarget) }),
+               !InspectorTarget.genericPlaceholderNames.contains(existing.name.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                activeTarget.id = existing.id
+                activeTarget.name = existing.name
+            } else if !serverName.isEmpty, serverName != "MCP Server", serverName != "Stateless MCP Server" {
+                activeTarget.name = serverName
+            }
+        }
+        activeTarget.lastConnectedAt = Date()
+        await saveCurrentTarget()
+    }
 }

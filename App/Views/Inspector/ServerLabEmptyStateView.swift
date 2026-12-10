@@ -26,7 +26,18 @@ struct ServerLabEmptyStateView: View {
                 }
                 .padding(.top, 16)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                if !inspector.savedTargets.isEmpty {
+                    SavedLabTargetsSection(title: "Saved & Recent Lab Servers", maxItems: 10)
+                        .frame(maxWidth: 700)
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    if !inspector.savedTargets.isEmpty {
+                        Text("Quick-Start Templates")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     starterCard(
                         title: "Local HTTP / SSE",
                         subtitle: "http://localhost:8080/mcp (Spring AI, FastMCP, Express, Go)",
@@ -83,6 +94,7 @@ struct ServerLabEmptyStateView: View {
                             await inspector.connect(secretStore: appState.secretStore, simulatedDemo: false)
                         }
                     }
+                }
                 }
                 .frame(maxWidth: 700)
 

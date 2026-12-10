@@ -20,11 +20,28 @@ public actor InspectorTargetStore {
 
     public func saveTarget(_ target: InspectorTarget) throws -> [InspectorTarget] {
         var targets = loadTargets()
-        if let idx = targets.firstIndex(where: { $0.id == target.id }) {
-            targets[idx] = target
+        if let idx = targets.firstIndex(where: { $0.id == target.id || $0.matchesEndpoint(of: target) }) {
+            var updated = target
+            updated.id = targets[idx].id
+            targets.remove(at: idx)
+            targets.insert(updated, at: 0)
         } else {
             targets.insert(target, at: 0)
         }
+        if targets.count > 25 {
+            targets = Array(targets.prefix(25))
+        }
+        try persist(targets)
+        return targets
+    }
+
+    public func renameTarget(id: UUID, newName: String) throws -> [InspectorTarget] {
+        var targets = loadTargets()
+        let clean = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, let idx = targets.firstIndex(where: { $0.id == id }) else {
+            return targets
+        }
+        targets[idx].name = clean
         try persist(targets)
         return targets
     }
@@ -41,5 +58,82 @@ public actor InspectorTargetStore {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(targets)
         try SecureFileIO.writePrivateFile(data, to: fileURL)
+    }
+}
+
+public extension InspectorTarget {
+    func matchesEndpoint(of other: InspectorTarget) -> Bool {
+        guard transport == other.transport else { return false }
+        switch transport {
+        case .stdio:
+            return command.trimmingCharacters(in: .whitespacesAndNewlines)
+                == other.command.trimmingCharacters(in: .whitespacesAndNewlines)
+                && args == other.args
+        case .http:
+            return url.trimmingCharacters(in: .whitespacesAndNewlines)
+                == other.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    static let genericPlaceholderNames: Set<String> = [
+        "",
+        "Local WIP Server",
+        "Local HTTP MCP",
+        "Untitled WIP Server",
+        "Java / Spring AI JAR",
+        "Node / TypeScript MCP",
+        "Python / uv MCP",
+        "Docker MCP Container",
+        "Go / Rust / Swift Binary",
+        "Local Script / Binary",
+    ]
+
+    /// Creates an Inspector target from an existing discovered server, unwrapping `switchboard-proxy` if present.
+    static func fromServer(_ server: MCPServerConfig) -> InspectorTarget {
+        switch server.transport {
+        case .stdio:
+            return InspectorTarget(
+                name: server.name,
+                transport: .stdio,
+                command: server.effectiveCommand ?? "",
+                args: server.effectiveArgs,
+                env: server.env
+            )
+        case .http(let url, let headers, _):
+            return InspectorTarget(
+                name: server.name,
+                transport: .http,
+                env: server.env,
+                url: url,
+                headers: headers
+            )
+        }
+    }
+
+    /// Converts a tested Inspector target into an `MCPServerConfig` ready for installation into a client.
+    func toServerConfig(client: MCPClientKind) -> MCPServerConfig {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let serverName = cleanName.isEmpty ? "my-mcp-server" : cleanName
+        let serverTransport: MCPTransport
+        switch transport {
+        case .stdio:
+            serverTransport = .stdio(
+                command: command.trimmingCharacters(in: .whitespacesAndNewlines),
+                args: args
+            )
+        case .http:
+            serverTransport = .http(
+                url: url.trimmingCharacters(in: .whitespacesAndNewlines),
+                headers: headers,
+                urlFieldName: "url"
+            )
+        }
+        return MCPServerConfig(
+            name: serverName,
+            client: client,
+            transport: serverTransport,
+            env: env,
+            enabled: true
+        )
     }
 }

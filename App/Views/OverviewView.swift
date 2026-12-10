@@ -21,6 +21,13 @@ struct OverviewView: View {
                 if !appState.exposedSecrets.isEmpty {
                     securityAlertBanner
                 }
+                if !appState.inspector.savedTargets.isEmpty {
+                    SavedLabTargetsSection(
+                        title: "Server Lab — Saved & Recent",
+                        maxItems: 5,
+                        showOpenLabLink: true
+                    )
+                }
                 DoctorHealthCard()
                 contextBudgetCard
                 quickProfilesCard

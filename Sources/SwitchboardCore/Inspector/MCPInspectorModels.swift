@@ -32,6 +32,7 @@ public struct InspectorTarget: Identifiable, Codable, Equatable, Sendable {
     public var env: [String: String]
     public var url: String
     public var headers: [String: String]
+    public var lastConnectedAt: Date?
 
     public init(
         id: UUID = UUID(),
@@ -42,7 +43,8 @@ public struct InspectorTarget: Identifiable, Codable, Equatable, Sendable {
         workingDirectory: String = "",
         env: [String: String] = [:],
         url: String = "",
-        headers: [String: String] = [:]
+        headers: [String: String] = [:],
+        lastConnectedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -53,55 +55,7 @@ public struct InspectorTarget: Identifiable, Codable, Equatable, Sendable {
         self.env = env
         self.url = url
         self.headers = headers
-    }
-
-    /// Creates an Inspector target from an existing discovered server, unwrapping `switchboard-proxy` if present.
-    public static func fromServer(_ server: MCPServerConfig) -> InspectorTarget {
-        switch server.transport {
-        case .stdio:
-            return InspectorTarget(
-                name: server.name,
-                transport: .stdio,
-                command: server.effectiveCommand ?? "",
-                args: server.effectiveArgs,
-                env: server.env
-            )
-        case .http(let url, let headers, _):
-            return InspectorTarget(
-                name: server.name,
-                transport: .http,
-                env: server.env,
-                url: url,
-                headers: headers
-            )
-        }
-    }
-
-    /// Converts a tested Inspector target into an `MCPServerConfig` ready for installation into a client.
-    public func toServerConfig(client: MCPClientKind) -> MCPServerConfig {
-        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let serverName = cleanName.isEmpty ? "my-mcp-server" : cleanName
-        let serverTransport: MCPTransport
-        switch transport {
-        case .stdio:
-            serverTransport = .stdio(
-                command: command.trimmingCharacters(in: .whitespacesAndNewlines),
-                args: args
-            )
-        case .http:
-            serverTransport = .http(
-                url: url.trimmingCharacters(in: .whitespacesAndNewlines),
-                headers: headers,
-                urlFieldName: "url"
-            )
-        }
-        return MCPServerConfig(
-            name: serverName,
-            client: client,
-            transport: serverTransport,
-            env: env,
-            enabled: true
-        )
+        self.lastConnectedAt = lastConnectedAt
     }
 
     public var summary: String {

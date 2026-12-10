@@ -50,6 +50,8 @@ public final class InspectorState {
     public var savedTargets: [InspectorTarget] = []
     public var showingTargetConfigSheet: Bool = false
     public var showingAuthSheet: Bool = false
+    public var showingSaveTargetSheet: Bool = false
+    public var renamingTarget: InspectorTarget?
 
     // Auth & Elicitation state
     public var authMode: ServerLabAuthMode = .none
@@ -95,7 +97,7 @@ public final class InspectorState {
     public var executionError: String?
 
     let session = MCPInspectorSession()
-    private var targetStore: InspectorTargetStore?
+    var targetStore: InspectorTargetStore?
     private var wirePollTask: Task<Void, Never>?
 
     public init() {
@@ -182,6 +184,9 @@ public final class InspectorState {
     }
 
     public func connect(secretStore: any SecretStore, simulatedDemo: Bool) async {
+        if isConnected {
+            await disconnect()
+        }
         syncArgumentsFromLine()
         isConnecting = true
         connectionError = nil
@@ -196,6 +201,9 @@ public final class InspectorState {
             )
             isConnected = true
             serverInfo = outcome.serverInfo
+            if !simulatedDemo {
+                await recordSuccessfulConnection(serverName: outcome.serverInfo.name)
+            }
             tools = outcome.tools
             resources = outcome.resources
             resourceTemplates = outcome.resourceTemplates

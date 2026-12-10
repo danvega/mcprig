@@ -101,6 +101,21 @@ enum VisualAuditRunner {
                 isOrphaned: false
             ),
         ]
+        state.inspector.savedTargets = [
+            InspectorTarget(
+                name: "Coffee Orders (Spring AI)",
+                transport: .http,
+                url: "http://localhost:8080/mcp",
+                lastConnectedAt: Date().addingTimeInterval(-240)
+            ),
+            InspectorTarget(
+                name: "Clearing Dev JAR",
+                transport: .stdio,
+                command: "java",
+                args: ["-jar", "target/clearing-mcp.jar"],
+                lastConnectedAt: Date().addingTimeInterval(-7200)
+            ),
+        ]
         return state
     }
 
@@ -164,6 +179,10 @@ enum VisualAuditRunner {
             makeSheetSpec(
                 "Sheet: Target Config", "15-sheet-target-config.png", width: 560, height: 480,
                 view: InspectorTargetConfigSheet().environment(state)
+            ),
+            makeSheetSpec(
+                "Sheet: Save Lab Server", "19-sheet-save-target.png", width: 440, height: 220,
+                view: SaveLabTargetSheet(existing: nil).environment(state)
             ),
             makeSheetSpec(
                 "Settings Window", "17-settings.png", width: 580, height: 480,

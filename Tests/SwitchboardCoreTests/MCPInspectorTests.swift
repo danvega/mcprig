@@ -262,11 +262,34 @@ struct MCPInspectorTests {
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let targetStore = InspectorTargetStore(storageRoot: dir)
-        let saved = InspectorTarget(name: "My Spring MCP", transport: .http, url: "http://localhost:8080/mcp")
+        let saved = InspectorTarget(
+            name: "Local HTTP MCP",
+            transport: .http,
+            url: "http://localhost:8080/mcp",
+            lastConnectedAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
         let afterSave = try await targetStore.saveTarget(saved)
         #expect(afterSave.count == 1)
+
+        // Saving the same endpoint with a new UUID deduplicates instead of creating a duplicate entry
+        let updatedSameEndpoint = InspectorTarget(
+            name: "coffee-orders",
+            transport: .http,
+            url: "http://localhost:8080/mcp",
+            lastConnectedAt: Date(timeIntervalSince1970: 1_700_000_500)
+        )
+        let afterDedup = try await targetStore.saveTarget(updatedSameEndpoint)
+        #expect(afterDedup.count == 1)
+        #expect(afterDedup.first?.id == saved.id)
+        #expect(afterDedup.first?.name == "coffee-orders")
+
+        let afterRename = try await targetStore.renameTarget(id: saved.id, newName: "Coffee Orders (Spring AI)")
+        #expect(afterRename.first?.name == "Coffee Orders (Spring AI)")
+
         let loaded = await targetStore.loadTargets()
         #expect(loaded.first?.url == "http://localhost:8080/mcp")
+        #expect(loaded.first?.name == "Coffee Orders (Spring AI)")
+        #expect(loaded.first?.lastConnectedAt != nil)
 
         let filePath = dir.appendingPathComponent("inspector-targets.json").path
         let attrs = try FileManager.default.attributesOfItem(atPath: filePath)

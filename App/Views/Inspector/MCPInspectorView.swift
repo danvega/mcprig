@@ -120,15 +120,12 @@ struct MCPInspectorView: View {
         .accessibilityLabel("Target Settings")
 
         Button {
-            Task {
-                await inspector.saveCurrentTarget()
-                appState.flashStatus("Saved '\(inspector.activeTarget.name)' to Inspector targets")
-            }
+            inspector.syncArgumentsFromLine()
+            inspector.showingSaveTargetSheet = true
         } label: {
-            Label("Save", systemImage: "bookmark")
-                .labelStyle(.iconOnly)
+            Label("Save…", systemImage: "bookmark")
         }
-        .help("Save this WIP server target for quick reuse")
+        .help("Save and name this server for 1-click reconnect from Overview and Server Lab")
         .accessibilityLabel("Save Target")
 
         Button {
@@ -204,7 +201,7 @@ struct MCPInspectorView: View {
             }
 
             if !inspector.savedTargets.isEmpty {
-                Section("Saved WIP Targets") {
+                Section("Saved & Recent Lab Servers") {
                     ForEach(inspector.savedTargets) { target in
                         Button {
                             inspector.loadTarget(target)
