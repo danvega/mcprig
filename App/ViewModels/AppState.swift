@@ -1,7 +1,8 @@
+import AppKit
 import Foundation
+import MCPRigCore
 import Observation
 import OSLog
-import MCPRigCore
 
 @MainActor
 @Observable
@@ -11,6 +12,7 @@ public final class AppState {
     private static let proxyPathDefaultsKey = "mcprig.proxyBinaryPath"
     private static let onboardingDismissedKey = "mcprig.onboardingDismissed"
     private static let hideDemoDefaultsKey = "mcprig.hideDemoWorkspace"
+    private static let appearanceDefaultsKey = "mcprig.appearanceMode"
 
     // Navigation & Filters
     public var selectedSection: SidebarSection = .overview
@@ -39,6 +41,12 @@ public final class AppState {
     }
     public var proxyBinaryPath: String {
         didSet { UserDefaults.standard.set(proxyBinaryPath, forKey: Self.proxyPathDefaultsKey) }
+    }
+    public var appearanceMode: AppAppearanceMode {
+        didSet {
+            UserDefaults.standard.set(appearanceMode.rawValue, forKey: Self.appearanceDefaultsKey)
+            applySystemAppearance()
+        }
     }
 
     // Domain State
@@ -117,6 +125,8 @@ public final class AppState {
             ?? "/usr/local/bin/mcprig-proxy"
         let savedProxy = UserDefaults.standard.string(forKey: Self.proxyPathDefaultsKey)
         self.proxyBinaryPath = (savedProxy?.isEmpty == false ? savedProxy : nil) ?? bundled
+        let savedAppearance = UserDefaults.standard.string(forKey: Self.appearanceDefaultsKey)
+        self.appearanceMode = savedAppearance.flatMap(AppAppearanceMode.init(rawValue:)) ?? .system
 
         let home = FileManager.default.homeDirectoryForCurrentUser
         let storage = home.appendingPathComponent(".mcprig", isDirectory: true)
@@ -137,6 +147,7 @@ public final class AppState {
         self.licenseManager = LicenseManager(storageRoot: storage)
 
         if autoStart {
+            applySystemAppearance()
             let initialMode: WorkspaceMode = hideDemo ? .liveMac : .demo
             let task = Task { [weak self] in
                 guard let self else { return }

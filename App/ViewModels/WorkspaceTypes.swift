@@ -1,4 +1,46 @@
+import AppKit
 import Foundation
+import SwiftUI
+
+public enum AppAppearanceMode: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    public var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    public var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .system: "Automatically matches your macOS System Settings appearance."
+        case .light: "Always use Light appearance across all MCP Rig windows."
+        case .dark: "Always use Dark appearance across all MCP Rig windows."
+        }
+    }
+}
 
 public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
     case overview

@@ -15,13 +15,27 @@ struct SettingsView: View {
             licenseTab
                 .tabItem { Label("License", systemImage: "checkmark.seal") }
         }
-        .frame(width: 580, height: 480)
+        .frame(width: 580, height: 530)
     }
 
     private var generalTab: some View {
         @Bindable var bindableState = appState
 
         return Form {
+            Section("Appearance") {
+                Picker("Theme", selection: $bindableState.appearanceMode) {
+                    ForEach(AppAppearanceMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("settings.appearanceMode")
+
+                Text(appState.appearanceMode.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Workspace") {
                 Toggle("Hide Demo Workspace", isOn: $bindableState.hideDemoWorkspace)
                     .accessibilityIdentifier("settings.hideDemoWorkspace")

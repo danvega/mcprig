@@ -18,6 +18,7 @@ struct MCPRigApp: App {
         WindowGroup("MCP Rig", id: "main") {
             MainShellView()
                 .environment(appState)
+                .preferredColorScheme(appState.appearanceMode.colorScheme)
                 .frame(minWidth: 1020, minHeight: 660)
         }
         .defaultSize(width: 1220, height: 780)
@@ -90,12 +91,14 @@ struct MCPRigApp: App {
         Window("About MCP Rig", id: "about") {
             AboutView()
                 .environment(appState)
+                .preferredColorScheme(appState.appearanceMode.colorScheme)
         }
         .windowResizability(.contentSize)
 
         MenuBarExtra {
             MenuBarContentView()
                 .environment(appState)
+                .preferredColorScheme(appState.appearanceMode.colorScheme)
         } label: {
             let showWarning = appState.workspaceMode == .liveMac && !appState.exposedSecrets.isEmpty
             HStack(spacing: 4) {
@@ -114,6 +117,7 @@ struct MCPRigApp: App {
         Settings {
             SettingsView()
                 .environment(appState)
+                .preferredColorScheme(appState.appearanceMode.colorScheme)
         }
     }
 }

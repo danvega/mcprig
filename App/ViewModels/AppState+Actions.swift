@@ -424,6 +424,10 @@ extension AppState {
         }
     }
 
+    public func applySystemAppearance() {
+        NSApp?.appearance = appearanceMode.nsAppearance
+    }
+
     public func installInspectorTargetToClient() {
         inspector.syncArgumentsFromLine()
         let defaultClient = selectedClientFilter ?? discoveredClients.first?.client ?? .claudeDesktop

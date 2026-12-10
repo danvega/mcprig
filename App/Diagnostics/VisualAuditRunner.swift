@@ -70,6 +70,7 @@ enum VisualAuditRunner {
         let file: String
         let size: CGSize
         let checkHorizontalOverflow: Bool
+        let darkMode: Bool
         let view: AnyView
     }
 
@@ -127,6 +128,10 @@ enum VisualAuditRunner {
         let mainSize = CGSize(width: 1280, height: 800)
         return [
             makeMainSpec("Overview", "01-overview.png", section: .overview, state: state, size: mainSize),
+            makeMainSpec(
+                "Overview (Dark)", "01b-overview-dark.png",
+                section: .overview, state: state, size: mainSize, darkMode: true
+            ),
             makeMainSpec("Clients & Servers", "02-clients-servers.png", section: .servers, state: state, size: mainSize),
             makeMainSpec("Server Lab (Empty)", "03-server-lab-empty.png", section: .inspector, state: state, size: mainSize),
             makeMainSpec("Profiles", "05-profiles.png", section: .profiles, state: state, size: mainSize),
@@ -185,7 +190,11 @@ enum VisualAuditRunner {
                 view: SaveLabTargetSheet(existing: nil).environment(state)
             ),
             makeSheetSpec(
-                "Settings Window", "17-settings.png", width: 580, height: 480,
+                "Settings Window", "17-settings.png", width: 580, height: 530,
+                view: SettingsView().environment(state)
+            ),
+            makeSheetSpec(
+                "Settings Window (Dark)", "17b-settings-dark.png", width: 580, height: 530, darkMode: true,
                 view: SettingsView().environment(state)
             ),
             makeSheetSpec(
@@ -210,6 +219,7 @@ enum VisualAuditRunner {
         _ file: String,
         width: CGFloat,
         height: CGFloat,
+        darkMode: Bool = false,
         view: V
     ) -> Spec {
         Spec(
@@ -217,6 +227,7 @@ enum VisualAuditRunner {
             file: file,
             size: CGSize(width: width, height: height),
             checkHorizontalOverflow: true,
+            darkMode: darkMode,
             view: AnyView(view)
         )
     }
@@ -226,7 +237,8 @@ enum VisualAuditRunner {
         _ file: String,
         section: SidebarSection,
         state: AppState,
-        size: CGSize
+        size: CGSize,
+        darkMode: Bool = false
     ) -> Spec {
         let view = SectionPreviewHost(section: section, state: state)
         return Spec(
@@ -234,6 +246,7 @@ enum VisualAuditRunner {
             file: file,
             size: size,
             checkHorizontalOverflow: false,
+            darkMode: darkMode,
             view: AnyView(view)
         )
     }
@@ -246,10 +259,16 @@ enum VisualAuditRunner {
             backing: .buffered,
             defer: false
         )
-        window.appearance = NSAppearance(named: .aqua)
+        let appearance = NSAppearance(named: spec.darkMode ? .darkAqua : .aqua)
+        NSApp.appearance = appearance
+        window.appearance = appearance
         window.backgroundColor = .windowBackgroundColor
 
-        let hosting = NSHostingView(rootView: spec.view)
+        let rootView = spec.view
+            .preferredColorScheme(spec.darkMode ? .dark : .light)
+            .background(Color(nsColor: .windowBackgroundColor))
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.appearance = appearance
         hosting.frame = rect
         window.contentView = hosting
         window.layoutIfNeeded()
