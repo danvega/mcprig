@@ -138,6 +138,15 @@ struct MainShellView: View {
             SaveLabTargetSheet(existing: target)
                 .environment(appState)
         }
+        .overlay {
+            if appState.showingLaunchSplash {
+                LaunchSplashOverlay()
+                    .environment(appState)
+                    .transition(.opacity.combined(with: .scale(scale: 1.02)))
+                    .zIndex(50)
+            }
+        }
+        .animation(.easeOut(duration: 0.28), value: appState.showingLaunchSplash)
     }
 
     private var sidebar: some View {

@@ -76,6 +76,7 @@ enum VisualAuditRunner {
 
     private static func makeSeededAuditState() async -> AppState {
         let state = AppState(autoStart: false)
+        state.showingLaunchSplash = false
         state.hideDemoWorkspace = false
         await state.switchWorkspaceMode(.demo)
         state.runningProcesses = [
@@ -127,6 +128,16 @@ enum VisualAuditRunner {
     private static func buildMainSpecs(state: AppState) -> [Spec] {
         let mainSize = CGSize(width: 1280, height: 800)
         return [
+            Spec(
+                name: "Launch Splash (Light)", file: "00-splash-light.png",
+                size: mainSize, checkHorizontalOverflow: false, darkMode: false,
+                view: AnyView(LaunchSplashOverlay(staticPreview: true).environment(state))
+            ),
+            Spec(
+                name: "Launch Splash (Dark)", file: "00b-splash-dark.png",
+                size: mainSize, checkHorizontalOverflow: false, darkMode: true,
+                view: AnyView(LaunchSplashOverlay(staticPreview: true).environment(state))
+            ),
             makeMainSpec("Overview", "01-overview.png", section: .overview, state: state, size: mainSize),
             makeMainSpec(
                 "Overview (Dark)", "01b-overview-dark.png",

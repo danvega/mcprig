@@ -86,6 +86,7 @@ public final class AppState {
     public var statusMessage: String?
     public var errorMessage: String?
     public var isLoading: Bool = false
+    public var showingLaunchSplash: Bool = true
 
     // Backing Services
     var configStore: ConfigDocumentStore

@@ -129,8 +129,11 @@ struct MenuBarContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("MCP Rig", systemImage: "switch.2")
-                    .font(.headline)
+                HStack(spacing: 7) {
+                    MCPRigLogoMark(size: 18)
+                    Text("MCP Rig")
+                        .font(.headline)
+                }
                 Spacer()
                 Text(appState.workspaceMode.displayName)
                     .font(.caption2.weight(.medium))
