@@ -35,60 +35,26 @@ struct ServerEditorSheet: View {
     @State private var envRows: [EnvRowItem] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(existing == nil ? "Add MCP Server" : "Edit '\(existing?.name ?? "")'")
-                .font(.title3.weight(.semibold))
-
-            if existing == nil {
-                presetStrip
-            }
-
-            Form {
-                TextField("Server Name (e.g., github, clearing)", text: $name)
-                    .disabled(existing != nil)
-                    .accessibilityIdentifier("serverEditor.name")
-
-                Picker("Target Client", selection: $client) {
-                    ForEach(MCPClientKind.allCases) { kind in
-                        Text(kind.displayName).tag(kind)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                headerRow
+                if existing == nil {
+                    presetStrip
                 }
-                .disabled(existing != nil)
-                .accessibilityIdentifier("serverEditor.client")
-
-                Picker("Transport", selection: $transportChoice) {
-                    ForEach(TransportChoice.allCases) { choice in
-                        Text(choice.rawValue).tag(choice)
-                    }
+                serverDetailsCard
+                if isOverwritingExistingName {
+                    Label(
+                        "A server named '\(trimmedName)' already exists in \(client.displayName) and will be updated.",
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.orange)
                 }
-                .pickerStyle(.segmented)
-
-                if transportChoice == .stdio {
-                    TextField("Executable Command (e.g., npx, uvx, /path/to/bin)", text: $command)
-                        .font(.callout.monospaced())
-                        .accessibilityIdentifier("serverEditor.command")
-                    TextField("Arguments (space-separated, e.g., -y @modelcontextprotocol/server-github)", text: $argumentsText)
-                        .font(.callout.monospaced())
-                        .accessibilityIdentifier("serverEditor.args")
-                } else {
-                    TextField("Endpoint URL (e.g., https://danvega.dev/mcp)", text: $endpointURL)
-                        .font(.callout.monospaced())
-                        .accessibilityIdentifier("serverEditor.url")
-                }
+                envSection
             }
-            .formStyle(.grouped)
-            .frame(height: 275)
+            .padding(24)
 
-            if isOverwritingExistingName {
-                Label(
-                    "A server named '\(trimmedName)' already exists in \(client.displayName) and will be updated.",
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .font(.caption)
-                .foregroundStyle(.orange)
-            }
-
-            envSection
+            Divider()
 
             HStack {
                 Button("Cancel") { dismiss() }
@@ -102,35 +68,149 @@ struct ServerEditorSheet: View {
                 .disabled(!isValid)
                 .accessibilityIdentifier("serverEditor.save")
             }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 14)
         }
-        .padding(20)
-        .frame(width: 560, height: existing == nil ? 610 : 540)
+        .frame(width: 680)
         .onAppear(perform: populateIfEditing)
     }
 
-    private var presetStrip: some View {
-        let presets = MCPServerPresetCatalog.allPresets(proxyBinaryPath: appState.proxyBinaryPath)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("QUICK PRESETS")
-                .font(.caption2.weight(.semibold))
+    private var headerRow: some View {
+        HStack(spacing: 10) {
+            Image(systemName: existing == nil ? "plus.circle.fill" : "slider.horizontal.3")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(existing == nil ? "Add MCP Server" : "Edit '\(existing?.name ?? "")'")
+                    .font(.title3.weight(.semibold))
+                Text(
+                    existing == nil
+                        ? "Configure a stdio command or remote HTTP/SSE endpoint and install it directly into a client."
+                        : "Update launch settings or Keychain-backed environment variables for \(client.displayName)."
+                )
+                .font(.caption)
                 .foregroundStyle(.secondary)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(presets) { preset in
-                        Button(preset.displayName) {
-                            applyPreset(preset)
-                        }
-                        .controlSize(.small)
-                        .buttonStyle(.bordered)
-                        .help(preset.summary)
-                        .accessibilityIdentifier("serverEditor.preset.\(preset.id)")
-                    }
-                }
             }
         }
     }
 
-    private func applyPreset(_ preset: MCPServerPreset) {
+    private var serverDetailsCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Server Name")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    TextField("e.g., github, clearing, coffee-orders", text: $name)
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(existing != nil)
+                        .accessibilityIdentifier("serverEditor.name")
+                }
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Target Client")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Picker("Target Client", selection: $client) {
+                        ForEach(MCPClientKind.allCases) { kind in
+                            Text(kind.displayName).tag(kind)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .disabled(existing != nil)
+                    .accessibilityIdentifier("serverEditor.client")
+                }
+                .frame(width: 210, alignment: .leading)
+            }
+
+            HStack(spacing: 12) {
+                Text("Transport")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                Picker("Transport", selection: $transportChoice) {
+                    ForEach(TransportChoice.allCases) { choice in
+                        Text(choice.rawValue).tag(choice)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 240)
+                Spacer()
+            }
+
+            if transportChoice == .stdio {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Executable Command")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        TextField("npx, uvx, java, /path/to/bin", text: $command)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.callout.monospaced())
+                            .accessibilityIdentifier("serverEditor.command")
+                    }
+                    .frame(width: 205)
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Arguments")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        TextField("-y @modelcontextprotocol/server-github", text: $argumentsText)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.callout.monospaced())
+                            .accessibilityIdentifier("serverEditor.args")
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Endpoint URL")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    TextField("https://danvega.dev/mcp or http://localhost:8080/mcp", text: $endpointURL)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.callout.monospaced())
+                        .accessibilityIdentifier("serverEditor.url")
+                }
+            }
+        }
+        .padding(16)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(.separator.opacity(0.45), lineWidth: 1)
+        )
+    }
+
+    private var presetStrip: some View {
+        let presets = MCPServerPresetCatalog.allPresets(proxyBinaryPath: appState.proxyBinaryPath)
+        let columns = [GridItem(.adaptive(minimum: 136), spacing: 8)]
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("QUICK PRESETS")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+                ForEach(presets) { preset in
+                    Button {
+                        applyPreset(preset)
+                    } label: {
+                        Text(preset.displayName)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.bordered)
+                    .help(preset.summary)
+                    .accessibilityIdentifier("serverEditor.preset.\(preset.id)")
+                }
+            }
+        }
+    }
+}
+
+private extension ServerEditorSheet {
+    func applyPreset(_ preset: MCPServerPreset) {
         name = preset.serverName
         if preset.isHTTP {
             transportChoice = .http
@@ -145,17 +225,17 @@ struct ServerEditorSheet: View {
         }
     }
 
-    private var trimmedName: String {
+    var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var isOverwritingExistingName: Bool {
+    var isOverwritingExistingName: Bool {
         guard existing == nil, !trimmedName.isEmpty else { return false }
         let snap = appState.snapshots.first { $0.client == client }
         return snap?.servers.contains { $0.name == trimmedName } == true
     }
 
-    private var envSection: some View {
+    var envSection: some View {
         let supportsKeychainWrap = transportChoice == .stdio
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -176,12 +256,12 @@ struct ServerEditorSheet: View {
                 Text("Add environment variables or API tokens. Toggle Keychain on stdio servers to keep raw tokens off disk.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .padding(10)
+                    .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
             } else {
                 ScrollView {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         ForEach($envRows) { $row in
                             let shouldMask = !KeychainReference.isReference(row.value) && (
                                 row.storeInKeychain || SecretDetector.isSensitiveEnvPair(key: row.key, value: row.value)
@@ -190,7 +270,7 @@ struct ServerEditorSheet: View {
                                 TextField("KEY", text: $row.key)
                                     .font(.caption.monospaced())
                                     .textFieldStyle(.roundedBorder)
-                                    .frame(width: 155)
+                                    .frame(width: 180)
                                 Group {
                                     if shouldMask {
                                         SecureField("Secret value", text: $row.value)
@@ -227,7 +307,7 @@ struct ServerEditorSheet: View {
         }
     }
 
-    private var isValid: Bool {
+    var isValid: Bool {
         guard !trimmedName.isEmpty else { return false }
         switch transportChoice {
         case .stdio:
@@ -237,7 +317,7 @@ struct ServerEditorSheet: View {
         }
     }
 
-    private func populateIfEditing() {
+    func populateIfEditing() {
         if let selectedFilter = appState.selectedClientFilter, existing == nil {
             client = selectedFilter
         }
@@ -263,7 +343,7 @@ struct ServerEditorSheet: View {
         }
     }
 
-    private func save() {
+    func save() {
         let transport: MCPTransport
         switch transportChoice {
         case .stdio:

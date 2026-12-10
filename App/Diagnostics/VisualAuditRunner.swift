@@ -161,7 +161,7 @@ enum VisualAuditRunner {
                 view: ServerLabAuthSheet().environment(state)
             ),
             makeSheetSpec(
-                "Sheet: Server Editor", "11-sheet-server-editor.png", width: 600, height: 620,
+                "Sheet: Server Editor", "11-sheet-server-editor.png", width: 680, height: 500,
                 view: ServerEditorSheet(existing: nil).environment(state)
             ),
             makeSheetSpec(
