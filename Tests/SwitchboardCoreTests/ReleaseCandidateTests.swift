@@ -210,4 +210,43 @@ struct ReleaseCandidateTests {
         let windsurfSnap = await store.readClient(.windsurf)
         #expect(!windsurfSnap.exists)
     }
+
+    @Test("Zero-byte VS Code mcp.json parses cleanly as empty; invalid JSON reports detailed syntax location")
+    func emptyConfigAndDetailedParseError() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sb-empty-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let registry = ClientConfigRegistry(homeDirectory: dir)
+        let backups = BackupManager(storageRoot: dir.appendingPathComponent(".switchboard"))
+        let store = ConfigDocumentStore(registry: registry, backupManager: backups)
+
+        let vscodeURL = registry.configURL(for: .vsCode)
+        try FileManager.default.createDirectory(at: vscodeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: vscodeURL)
+
+        let emptySnap = await store.readClient(.vsCode)
+        #expect(emptySnap.exists == true)
+        #expect(emptySnap.parseError == nil)
+        #expect(emptySnap.servers.isEmpty)
+
+        // Adding a server into a previously 0-byte file works cleanly.
+        let added = MCPServerConfig(
+            name: "demo",
+            client: .vsCode,
+            transport: .stdio(command: "npx", args: ["-y", "demo-mcp"])
+        )
+        _ = try await store.saveServers([added], for: .vsCode, reason: "Test empty file write")
+        let afterWrite = await store.readClient(.vsCode)
+        #expect(afterWrite.parseError == nil)
+        #expect(afterWrite.servers.map(\.name) == ["demo"])
+
+        // Genuinely malformed JSON surfaces line/column debug description.
+        let cursorURL = registry.configURL(for: .cursor)
+        try FileManager.default.createDirectory(at: cursorURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{\n  \"mcpServers\": {\n    broken\n  }\n}".utf8).write(to: cursorURL)
+        let badSnap = await store.readClient(.cursor)
+        let err = try #require(badSnap.parseError)
+        #expect(err.lowercased().contains("line") || err.lowercased().contains("around"))
+    }
 }

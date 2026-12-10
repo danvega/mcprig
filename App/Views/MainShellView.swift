@@ -154,13 +154,15 @@ struct MainShellView: View {
             if !appState.discoveredClients.isEmpty {
                 Section("Discovered Clients") {
                     ForEach(appState.discoveredClients) { snap in
+                        let isSelectedClient = appState.selectedSection == .servers
+                            && appState.selectedClientFilter == snap.client
                         Button {
                             appState.selectedClientFilter = snap.client
                             appState.selectedSection = .servers
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: snap.client.sfSymbol)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(isSelectedClient ? Color.accentColor : .secondary)
                                     .frame(width: 16)
                                 Text(snap.client.displayName)
                                     .lineLimit(1)
@@ -176,8 +178,16 @@ struct MainShellView: View {
                                         .foregroundStyle(.secondary)
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 2)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .listRowBackground(
+                            isSelectedClient
+                                ? Color.accentColor.opacity(0.14)
+                                : Color.clear
+                        )
                         .accessibilityLabel(
                             snap.parseError != nil
                                 ? "\(snap.client.displayName), config syntax error"

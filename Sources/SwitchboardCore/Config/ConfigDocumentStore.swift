@@ -32,6 +32,15 @@ public actor ConfigDocumentStore {
 
         do {
             let data = try Data(contentsOf: targetURL)
+            if Self.isWhitespaceOnly(data) {
+                return MCPClientSnapshot(
+                    client: client,
+                    configURL: targetURL,
+                    exists: true,
+                    servers: [],
+                    containsJSONComments: false
+                )
+            }
             let hasComments = Self.detectJSONComments(in: data)
             guard let root = try JSONSerialization.jsonObject(with: data, options: [.json5Allowed]) as? [String: Any] else {
                 return MCPClientSnapshot(
@@ -75,12 +84,13 @@ public actor ConfigDocumentStore {
                 containsJSONComments: hasComments
             )
         } catch {
-            Self.logger.error("Failed reading \(client.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            let detail = Self.detailedParseError(from: error)
+            Self.logger.error("Failed reading \(client.rawValue, privacy: .public): \(detail, privacy: .public)")
             return MCPClientSnapshot(
                 client: client,
                 configURL: targetURL,
                 exists: true,
-                parseError: error.localizedDescription
+                parseError: detail
             )
         }
     }
@@ -122,11 +132,13 @@ public actor ConfigDocumentStore {
 
         if FileManager.default.fileExists(atPath: targetURL.path) {
             let data = try Data(contentsOf: targetURL)
-            oldJSON = String(data: data, encoding: .utf8) ?? "{}\n"
-            guard let parsed = try JSONSerialization.jsonObject(with: data, options: [.json5Allowed]) as? [String: Any] else {
-                throw ConfigStoreError.rootNotDictionary(targetURL)
+            if !Self.isWhitespaceOnly(data) {
+                oldJSON = String(data: data, encoding: .utf8) ?? "{}\n"
+                guard let parsed = try JSONSerialization.jsonObject(with: data, options: [.json5Allowed]) as? [String: Any] else {
+                    throw ConfigStoreError.rootNotDictionary(targetURL)
+                }
+                root = parsed
             }
-            root = parsed
         }
 
         let existingActive = (root[client.jsonServersKey] as? [String: Any]) ?? [:]
@@ -345,5 +357,22 @@ public actor ConfigDocumentStore {
             if !server.env.isEmpty { result["env"] = server.env } else { result.removeValue(forKey: "env") }
         }
         return result
+    }
+}
+
+extension ConfigDocumentStore {
+    static func isWhitespaceOnly(_ data: Data) -> Bool {
+        if data.isEmpty { return true }
+        return data.allSatisfy { byte in
+            byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D
+        }
+    }
+
+    static func detailedParseError(from error: any Error) -> String {
+        let nsError = error as NSError
+        if let debug = nsError.userInfo[NSDebugDescriptionErrorKey] as? String, !debug.isEmpty {
+            return debug
+        }
+        return error.localizedDescription
     }
 }

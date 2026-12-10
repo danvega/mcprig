@@ -68,6 +68,11 @@ struct ClientsAndServersView: View {
                 .lineLimit(2)
 
             HStack(spacing: 8) {
+                Button("View Raw File") {
+                    appState.inspectingClientSnapshot = snapshot
+                }
+                .accessibilityIdentifier("malformed.viewRaw")
+
                 Button("Open in Editor") {
                     appState.openInDefaultEditor(snapshot.configURL)
                 }
