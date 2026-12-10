@@ -12,10 +12,14 @@ struct SettingsView: View {
         TabView {
             generalTab
                 .tabItem { Label("General", systemImage: "gearshape") }
+            proxyAndMCPTab
+                .tabItem { Label("Proxy & MCP", systemImage: "terminal") }
+            securityTab
+                .tabItem { Label("Security", systemImage: "lock.shield") }
             licenseTab
                 .tabItem { Label("License", systemImage: "checkmark.seal") }
         }
-        .frame(width: 580, height: 530)
+        .frame(width: 580, height: 390)
     }
 
     private var generalTab: some View {
@@ -65,7 +69,14 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
+        }
+        .formStyle(.grouped)
+    }
 
+    private var proxyAndMCPTab: some View {
+        @Bindable var bindableState = appState
+
+        return Form {
             Section("Token Budget & Proxy") {
                 Picker("Context Window Target", selection: $bindableState.contextBudget) {
                     ForEach(TokenEstimator.ContextBudgetPreset.allCases) { preset in
@@ -76,7 +87,7 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("MCP Rig Proxy Binary", text: $bindableState.proxyBinaryPath)
+                        TextField("Proxy Binary", text: $bindableState.proxyBinaryPath)
                             .font(.callout.monospaced())
                             .accessibilityIdentifier("settings.proxyPath")
                         Button("Choose…") {
@@ -118,11 +129,26 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.copyBuiltInMCP")
             }
+        }
+        .formStyle(.grouped)
+    }
 
+    private var securityTab: some View {
+        Form {
             Section("Safety Guarantees") {
                 LabeledContent("Active Secret Store", value: appState.activeSecretStoreDescription)
                 LabeledContent("Config Mutations", value: "Symlink-safe atomic write + 0600 timestamped backup")
                 LabeledContent("Traffic Logs", value: "0600 flock-locked JSONL with automatic secret redaction")
+                LabeledContent("Storage Directory", value: "~/.mcprig (0700 private permissions)")
+            }
+
+            Section("Local-First Privacy") {
+                Text(
+                    "MCP Rig runs 100% locally on your Mac. Secrets live in macOS Keychain and are injected " +
+                    "only into child process memory at runtime—never written to client JSON/TOML files or logs."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

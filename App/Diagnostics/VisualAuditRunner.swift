@@ -190,11 +190,11 @@ enum VisualAuditRunner {
                 view: SaveLabTargetSheet(existing: nil).environment(state)
             ),
             makeSheetSpec(
-                "Settings Window", "17-settings.png", width: 580, height: 530,
+                "Settings Window", "17-settings.png", width: 580, height: 390,
                 view: SettingsView().environment(state)
             ),
             makeSheetSpec(
-                "Settings Window (Dark)", "17b-settings-dark.png", width: 580, height: 530, darkMode: true,
+                "Settings Window (Dark)", "17b-settings-dark.png", width: 580, height: 390, darkMode: true,
                 view: SettingsView().environment(state)
             ),
             makeSheetSpec(
