@@ -77,7 +77,7 @@ struct ServerEditorSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .frame(height: 220)
+            .frame(height: 275)
 
             if isOverwritingExistingName {
                 Label(

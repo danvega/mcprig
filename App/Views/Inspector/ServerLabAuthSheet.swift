@@ -39,12 +39,22 @@ struct ServerLabAuthSheet: View {
                 Spacer()
             }
 
-            Picker("Auth Mode", selection: $authMode) {
-                ForEach(ServerLabAuthMode.allCases) { mode in
-                    Text(mode.displayName).tag(mode)
+            HStack(spacing: 10) {
+                Text("Authentication Mode")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.secondary)
+                Picker("Authentication Mode", selection: $authMode) {
+                    ForEach(ServerLabAuthMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 220, alignment: .leading)
+                Spacer()
             }
-            .pickerStyle(.segmented)
+
+            Divider()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -78,10 +88,9 @@ struct ServerLabAuthSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 660, height: 560)
+        .frame(width: 680, height: 560)
         .onAppear(perform: loadExisting)
     }
-
     @ViewBuilder
     private var authModeForm: some View {
         switch authMode {
@@ -130,14 +139,10 @@ struct ServerLabAuthSheet: View {
         GroupBox("OAuth 2.1 Authorization Code + PKCE (S256)") {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    TextField("Client ID (leave blank for Dynamic Registration)", text: $clientID)
-                        .textFieldStyle(.roundedBorder)
-                    SecureField("Client Secret (optional)", text: $clientSecret)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 180)
+                    TextField("Client ID (leave blank for Dynamic Registration)", text: $clientID).textFieldStyle(.roundedBorder)
+                    SecureField("Client Secret (optional)", text: $clientSecret).textFieldStyle(.roundedBorder).frame(width: 180)
                 }
-                TextField("Scopes (space-separated, optional)", text: $scope)
-                    .textFieldStyle(.roundedBorder)
+                TextField("Scopes (space-separated, optional)", text: $scope).textFieldStyle(.roundedBorder)
 
                 HStack(spacing: 10) {
                     Button {
@@ -431,18 +436,11 @@ private extension ServerLabAuthSheet {
     }
 
     func stepIcon(_ status: OAuthStepLog.Status) -> String {
-        switch status {
-        case .passed: "checkmark.circle.fill"
-        case .warning: "exclamationmark.triangle.fill"
-        case .failed: "xmark.octagon.fill"
-        }
+        if status == .passed { return "checkmark.circle.fill" }
+        return status == .warning ? "exclamationmark.triangle.fill" : "xmark.octagon.fill"
     }
 
     func stepColor(_ status: OAuthStepLog.Status) -> Color {
-        switch status {
-        case .passed: .green
-        case .warning: .orange
-        case .failed: .red
-        }
+        status == .passed ? .green : (status == .warning ? .orange : .red)
     }
 }

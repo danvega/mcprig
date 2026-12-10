@@ -52,11 +52,17 @@ struct MCPInspectorView: View {
                 .disabled(inspector.isConnected || inspector.isConnecting)
                 .accessibilityLabel("Inspector Transport")
 
+                Spacer(minLength: 8)
+
+                connectionActionButtons
+            }
+
+            HStack(spacing: 8) {
                 if inspector.activeTarget.transport == .stdio {
-                    TextField("Command (e.g., java, npx, python3, ./server)", text: bindable.activeTarget.command)
+                    TextField("Command (e.g., java, npx, uv, ./server)", text: bindable.activeTarget.command)
                         .textFieldStyle(.roundedBorder)
                         .font(.callout.monospaced())
-                        .frame(minWidth: 130, maxWidth: 220)
+                        .frame(width: 210)
                         .disabled(inspector.isConnected || inspector.isConnecting)
                         .accessibilityLabel("Executable Command")
 
@@ -69,8 +75,7 @@ struct MCPInspectorView: View {
                     Button {
                         inspector.browseForLocalArtifact()
                     } label: {
-                        Label("Browse", systemImage: "folder")
-                            .labelStyle(.iconOnly)
+                        Label("Browse…", systemImage: "folder")
                     }
                     .disabled(inspector.isConnected || inspector.isConnecting)
                     .help("Pick a local .jar, .py, .ts/.js, or compiled binary from Finder")
@@ -81,8 +86,6 @@ struct MCPInspectorView: View {
                         .disabled(inspector.isConnected || inspector.isConnecting)
                         .accessibilityLabel("MCP HTTP Endpoint URL")
                 }
-
-                connectionActionButtons
             }
 
             targetMetadataRibbon

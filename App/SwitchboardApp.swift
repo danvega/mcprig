@@ -6,6 +6,14 @@ struct SwitchboardApp: App {
     @State private var appState = AppState()
     @Environment(\.openWindow) private var openWindow
 
+    init() {
+        if let auditDir = VisualAuditRunner.outputDirectoryFromArguments() {
+            Task { @MainActor in
+                await VisualAuditRunner.runAndExit(outputDir: auditDir)
+            }
+        }
+    }
+
     var body: some Scene {
         WindowGroup("Switchboard", id: "main") {
             MainShellView()

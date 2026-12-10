@@ -99,8 +99,14 @@ public struct ProcessWatchdogService: Sendable {
             let fullArgs = String(fields[6])
             let lowered = fullArgs.lowercased()
 
-            // Skip Switchboard GUI itself or grep/ps probes.
-            if comm == "Switchboard" || comm == "ps" || lowered.contains("grep ") { continue }
+            // Skip Switchboard GUI, grep/ps probes, and Electron/Chromium renderer/GPU/utility helpers.
+            let isBrowserHelper = lowered.contains("--type=renderer")
+                || lowered.contains("--type=gpu-process")
+                || lowered.contains("--type=utility")
+                || lowered.contains("--type=crashpad")
+                || lowered.contains("helper.app/")
+                || lowered.contains("helper (")
+            if comm == "Switchboard" || comm == "ps" || lowered.contains("grep ") || isBrowserHelper { continue }
 
             let matchedServer = serverNeedles.first { lowered.contains($0.needle) }?.name
             let looksLikeMCP = matchedServer != nil
@@ -111,6 +117,8 @@ public struct ProcessWatchdogService: Sendable {
                 || lowered.contains("mcp_server")
                 || lowered.contains("/mcp")
                 || lowered.contains("fastmcp")
+                || lowered.hasSuffix(" mcp")
+                || lowered.contains(" mcp ")
 
             guard looksLikeMCP else { continue }
 

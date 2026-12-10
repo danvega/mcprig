@@ -169,7 +169,7 @@ struct CommandPaletteSheet: View {
             PaletteCommand(
                 id: "act.rescan",
                 title: "Rescan All MCP Configs",
-                subtitle: "Reload all 7 supported clients and run Switchboard Doctor (⌘R)",
+                subtitle: "Reload all \(MCPClientKind.allCases.count) supported clients and run Switchboard Doctor (⌘R)",
                 category: "Action",
                 symbol: "arrow.clockwise"
             ) {
