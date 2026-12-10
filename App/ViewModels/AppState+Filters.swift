@@ -1,5 +1,5 @@
 import Foundation
-import SwitchboardCore
+import MCPRigCore
 
 extension AppState {
     public var filteredProfiles: [ServerProfile] {

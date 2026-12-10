@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct OverviewView: View {
@@ -41,9 +41,9 @@ struct OverviewView: View {
     private var headerRow: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("MCP Control Center")
+                Text("MCP Rig")
                     .font(.title2.weight(.semibold))
-                Text("Unified config management, Keychain secret vault, profile switching, and live JSON-RPC inspection.")
+                Text("The native macOS workbench for your MCP servers — configs, Keychain vault, Server Lab, and live traffic.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -364,7 +364,7 @@ private extension OverviewView {
             if appState.filteredTraffic.isEmpty {
                 Text(
                     appState.searchText.isEmpty
-                        ? "No proxied traffic recorded yet. Wrap any stdio server with Switchboard Proxy to inspect live calls."
+                        ? "No proxied traffic recorded yet. Wrap any stdio server with MCP Rig Proxy to inspect live calls."
                         : "No recent traffic matches '\(appState.searchText)'."
                 )
                 .font(.callout)

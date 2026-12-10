@@ -20,7 +20,17 @@ m = re.search(r"^name:\s*(\S+)", txt, re.M)
 print(m.group(1) if m else "App")
 ')"
 
-echo "[preflight] Generating Xcode project via XcodeGen for $APP_NAME..."
+PRODUCT_NAME="$(python3 -c '
+import re
+txt = open("project.yml").read()
+m = re.search(r"PRODUCT_NAME:\s*\"?([^\n\"]+)\"?", txt)
+print(m.group(1).strip() if m else "")
+')"
+if [ -z "$PRODUCT_NAME" ]; then
+  PRODUCT_NAME="$APP_NAME"
+fi
+
+echo "[preflight] Generating Xcode project via XcodeGen for $APP_NAME ($PRODUCT_NAME)..."
 xcodegen generate --spec project.yml
 
 DERIVED="$ROOT_DIR/.factory/derived-data"
@@ -38,7 +48,7 @@ xcodebuild \
   CODE_SIGN_IDENTITY="" \
   build | tail -n 30
 
-APP_PATH="$DERIVED/Build/Products/Release/${APP_NAME}.app"
+APP_PATH="$DERIVED/Build/Products/Release/${PRODUCT_NAME}.app"
 if [ ! -d "$APP_PATH" ]; then
   echo "[preflight] ERROR: Expected app bundle not found at $APP_PATH"
   exit 1

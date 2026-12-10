@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct ServerDetailInspector: View {
@@ -36,7 +36,7 @@ struct ServerDetailInspector: View {
         } message: {
             Text(
                 "'\(server.name)' uses keychain:// references in its environment. " +
-                "Without Switchboard Proxy, the server will receive literal placeholder strings."
+                "Without MCP Rig Proxy, the server will receive literal placeholder strings."
             )
         }
         .confirmationDialog(
@@ -48,7 +48,7 @@ struct ServerDetailInspector: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Switchboard will create a timestamped backup before removing '\(server.name)'.")
+            Text("MCP Rig will create a timestamped backup before removing '\(server.name)'.")
         }
     }
 
@@ -172,7 +172,7 @@ struct ServerDetailInspector: View {
                             .redact(server.effectiveArgs.joined(separator: " "))
                         labeledMono("Arguments", safeArgs)
                     }
-                    labeledMono("Proxy Intercept", server.isWrappedByProxy ? "Active (switchboard-proxy)" : "Direct launch")
+                    labeledMono("Proxy Intercept", server.isWrappedByProxy ? "Active (mcprig-proxy)" : "Direct launch")
                 } else {
                     labeledMono("Endpoint URL", appState.displayRedactor.redact(server.transport.summary))
                 }

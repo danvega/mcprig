@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct CommandPaletteSheet: View {
@@ -169,7 +169,7 @@ struct CommandPaletteSheet: View {
             PaletteCommand(
                 id: "act.rescan",
                 title: "Rescan All MCP Configs",
-                subtitle: "Reload all \(MCPClientKind.allCases.count) supported clients and run Switchboard Doctor (⌘R)",
+                subtitle: "Reload all \(MCPClientKind.allCases.count) supported clients and run MCP Rig Doctor (⌘R)",
                 category: "Action",
                 symbol: "arrow.clockwise"
             ) {
@@ -188,8 +188,8 @@ struct CommandPaletteSheet: View {
             },
             PaletteCommand(
                 id: "act.copyBuiltInMCP",
-                title: "Copy Built-in Switchboard MCP Config",
-                subtitle: "JSON snippet to query Switchboard from Claude Code / Cursor",
+                title: "Copy Built-in MCP Rig Server Config",
+                subtitle: "JSON snippet to query MCP Rig from Claude Code / Cursor",
                 category: "MCP",
                 symbol: "doc.on.doc"
             ) {

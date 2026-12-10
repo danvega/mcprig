@@ -1,5 +1,5 @@
 import AppKit
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 /// Interactive MCP Elicitation card rendered when a tool call returns `input_required`

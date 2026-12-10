@@ -1,5 +1,5 @@
 import AppKit
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct InspectorTargetConfigSheet: View {
@@ -40,10 +40,10 @@ struct InspectorTargetConfigSheet: View {
 
             if appState.inspector.activeTarget.transport == .stdio {
                 pairEditorSection(
-                    title: "Environment Variables (supports keychain://switchboard/...)",
+                    title: "Environment Variables (supports keychain://mcprig/...)",
                     rows: $envRows,
                     keyPlaceholder: "ENV_KEY",
-                    valuePlaceholder: "Value or keychain://switchboard/..."
+                    valuePlaceholder: "Value or keychain://mcprig/..."
                 )
             } else {
                 pairEditorSection(

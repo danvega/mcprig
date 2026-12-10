@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct SettingsView: View {
@@ -44,7 +44,7 @@ struct SettingsView: View {
 
                 Text(
                     appState.hideDemoWorkspace
-                        ? "Demo switcher is hidden from the toolbar and Switchboard launches in Live Mac. " +
+                        ? "Demo switcher is hidden from the toolbar and MCP Rig launches in Live Mac. " +
                           "Turn this off anytime for safe demos or recordings."
                         : appState.workspaceMode.subtitle
                 )
@@ -62,7 +62,7 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("Switchboard Proxy Binary", text: $bindableState.proxyBinaryPath)
+                        TextField("MCP Rig Proxy Binary", text: $bindableState.proxyBinaryPath)
                             .font(.callout.monospaced())
                             .accessibilityIdentifier("settings.proxyPath")
                         Button("Choose…") {
@@ -72,7 +72,7 @@ struct SettingsView: View {
                         Button("Reset") {
                             appState.resetProxyBinaryToBundled()
                         }
-                        .help("Reset to bundled Switchboard.app proxy executable")
+                        .help("Reset to bundled MCP Rig.app proxy executable")
                         .accessibilityIdentifier("settings.resetProxy")
                     }
 
@@ -89,9 +89,9 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Built-in Switchboard MCP Server") {
+            Section("Built-in MCP Rig Server") {
                 Text(
-                    "Connect Claude Code, Claude Desktop, or Cursor directly to Switchboard (`switchboard-proxy mcp`) " +
+                    "Connect Claude Code, Claude Desktop, or Cursor directly to MCP Rig (`mcprig-proxy mcp`) " +
                     "to query client health, Doctor score, masked secret audits, and context token budgets."
                 )
                 .font(.caption)
@@ -124,7 +124,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(appState.licenseStatus.badgeTitle)
                             .font(.headline)
-                        Text("Switchboard Indie License — one-time purchase, 100% local-first, zero cloud telemetry.")
+                        Text("MCP Rig Indie License — one-time purchase, 100% local-first, zero cloud telemetry.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

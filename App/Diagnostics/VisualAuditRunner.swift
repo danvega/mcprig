@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 /// Headless macOS Visual Screen & Sheet Audit runner triggered via `--visual-audit <output-dir>`.

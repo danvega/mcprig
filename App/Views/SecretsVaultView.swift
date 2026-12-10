@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct SecretsVaultView: View {
@@ -23,7 +23,7 @@ struct SecretsVaultView: View {
                 Text("macOS Keychain Secrets Vault")
                     .font(.title2.weight(.semibold))
                 Text(
-                    "Replace plaintext tokens in JSON files with keychain:// references injected in-memory by Switchboard Proxy."
+                    "Replace plaintext tokens in JSON files with keychain:// references injected in-memory by MCP Rig Proxy."
                 )
                 .font(.callout)
                 .foregroundStyle(.secondary)

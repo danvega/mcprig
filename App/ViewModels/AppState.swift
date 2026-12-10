@@ -1,16 +1,16 @@
 import Foundation
 import Observation
 import OSLog
-import SwitchboardCore
+import MCPRigCore
 
 @MainActor
 @Observable
 public final class AppState {
-    static let logger = Logger(subsystem: "dev.danvega.switchboard", category: "AppState")
-    private static let budgetDefaultsKey = "switchboard.contextBudget"
-    private static let proxyPathDefaultsKey = "switchboard.proxyBinaryPath"
-    private static let onboardingDismissedKey = "switchboard.onboardingDismissed"
-    private static let hideDemoDefaultsKey = "switchboard.hideDemoWorkspace"
+    static let logger = Logger(subsystem: "dev.danvega.mcprig", category: "AppState")
+    private static let budgetDefaultsKey = "mcprig.contextBudget"
+    private static let proxyPathDefaultsKey = "mcprig.proxyBinaryPath"
+    private static let onboardingDismissedKey = "mcprig.onboardingDismissed"
+    private static let hideDemoDefaultsKey = "mcprig.hideDemoWorkspace"
 
     // Navigation & Filters
     public var selectedSection: SidebarSection = .overview
@@ -101,8 +101,8 @@ public final class AppState {
     private let tasks = OSAllocatedUnfairLock(initialState: StoredTasks())
 
     public var bundledProxyBinaryPath: String {
-        Bundle.main.url(forAuxiliaryExecutable: "switchboard-proxy")?.path
-            ?? "/usr/local/bin/switchboard-proxy"
+        Bundle.main.url(forAuxiliaryExecutable: "mcprig-proxy")?.path
+            ?? "/usr/local/bin/mcprig-proxy"
     }
 
     public init(autoStart: Bool = true) {
@@ -113,13 +113,18 @@ public final class AppState {
         let savedBudgetRaw = UserDefaults.standard.integer(forKey: Self.budgetDefaultsKey)
         self.contextBudget = TokenEstimator.ContextBudgetPreset(rawValue: savedBudgetRaw) ?? .claude200K
 
-        let bundled = Bundle.main.url(forAuxiliaryExecutable: "switchboard-proxy")?.path
-            ?? "/usr/local/bin/switchboard-proxy"
+        let bundled = Bundle.main.url(forAuxiliaryExecutable: "mcprig-proxy")?.path
+            ?? "/usr/local/bin/mcprig-proxy"
         let savedProxy = UserDefaults.standard.string(forKey: Self.proxyPathDefaultsKey)
         self.proxyBinaryPath = (savedProxy?.isEmpty == false ? savedProxy : nil) ?? bundled
 
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let storage = home.appendingPathComponent(".switchboard", isDirectory: true)
+        let storage = home.appendingPathComponent(".mcprig", isDirectory: true)
+        let legacyStorage = home.appendingPathComponent(".switchboard", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: storage.path),
+           FileManager.default.fileExists(atPath: legacyStorage.path) {
+            try? FileManager.default.copyItem(at: legacyStorage, to: storage)
+        }
         let backups = BackupManager(storageRoot: storage)
         let registry = ClientConfigRegistry(homeDirectory: home)
         let store = ConfigDocumentStore(registry: registry, backupManager: backups)
@@ -295,7 +300,7 @@ extension AppState {
             case .demo:
                 let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                     ?? FileManager.default.temporaryDirectory
-                let demoRoot = appSupport.appendingPathComponent("Switchboard/DemoWorkspace", isDirectory: true)
+                let demoRoot = appSupport.appendingPathComponent("MCP Rig/DemoWorkspace", isDirectory: true)
                 let seeded = try await DemoWorkspaceSeeder.seed(at: demoRoot)
                 nextServices = WorkspaceBootstrap(
                     home: seeded.homeDirectory,
@@ -304,7 +309,7 @@ extension AppState {
                 )
             case .liveMac:
                 let home = FileManager.default.homeDirectoryForCurrentUser
-                let storage = home.appendingPathComponent(".switchboard", isDirectory: true)
+                let storage = home.appendingPathComponent(".mcprig", isDirectory: true)
                 nextServices = WorkspaceBootstrap(home: home, storage: storage, secrets: KeychainSecretStore())
             }
 

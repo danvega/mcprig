@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Switchboard Behavioral Scenario Evals (Gate 5)
-# Runs black-box end-to-end evaluations against the compiled `switchboard-proxy` binary
+# MCP Rig Behavioral Scenario Evals (Gate 5)
+# Runs black-box end-to-end evaluations against the compiled `mcprig-proxy` binary
 # and the Personal Software Factory's own lifecycle hooks.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROXY_BIN="$ROOT_DIR/.build/debug/switchboard-proxy"
+PROXY_BIN="$ROOT_DIR/.build/debug/mcprig-proxy"
 
 if [ ! -x "$PROXY_BIN" ]; then
-  echo "[evals] ERROR: Compiled switchboard-proxy binary not found at $PROXY_BIN"
+  echo "[evals] ERROR: Compiled mcprig-proxy binary not found at $PROXY_BIN"
   exit 1
 fi
 
@@ -45,7 +45,7 @@ files = {
             "clearing": {
                 "command": "clearing-mcp",
                 "args": [],
-                "env": {"CLEARING_KEY": "keychain://switchboard/clearing/CLEARING_KEY"},
+                "env": {"CLEARING_KEY": "keychain://mcprig/clearing/CLEARING_KEY"},
             },
         }
     },
@@ -136,7 +136,7 @@ with open(secrets_json, "w", encoding="utf-8") as f:
 
 trace_log = os.path.join(tmp_dir, "traffic.jsonl")
 env = os.environ.copy()
-env["EVAL_API_KEY"] = "keychain://switchboard/eval-mcp/EVAL_API_KEY"
+env["EVAL_API_KEY"] = "keychain://mcprig/eval-mcp/EVAL_API_KEY"
 
 frames = "\n".join([
     json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
@@ -185,7 +185,7 @@ assert_eq(json.loads(h2.stdout)["decision"], "allow", "Eval 4 allows safe Swift 
 print("  ✓ Eval 4 PASSED: Personal Software Factory PreToolUse guard hooks verified")
 
 # ------------------------------------------------------------------
-# Eval 5: Built-in Switchboard MCP Server (`switchboard-proxy mcp`)
+# Eval 5: Built-in MCP Rig MCP Server (`mcprig-proxy mcp`)
 # ------------------------------------------------------------------
 mcp_input = "\n".join([
     json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
@@ -203,15 +203,15 @@ mcp_res = subprocess.run(
 )
 mcp_lines = [json.loads(l) for l in mcp_res.stdout.strip().splitlines()]
 assert_eq(len(mcp_lines), 4, "Eval 5 built-in MCP server responses")
-assert_eq(mcp_lines[0]["result"]["serverInfo"]["name"], "Switchboard", "Eval 5 serverInfo name")
+assert_eq(mcp_lines[0]["result"]["serverInfo"]["name"], "MCP Rig", "Eval 5 serverInfo name")
 assert len(mcp_lines[1]["result"]["tools"]) >= 5, "Eval 5 exposes >= 5 tools"
 audit_text = mcp_lines[2]["result"]["content"][0]["text"]
 assert "exposedPlaintextCount" in audit_text, "Eval 5 audit_secrets output"
 assert "ghp_evalFakeToken1234567890123456789012" not in audit_text, "Eval 5 built-in MCP must never leak raw secrets"
-print("  ✓ Eval 5 PASSED: Built-in Switchboard MCP server (initialize + tools/list + zero-leak audit)")
+print("  ✓ Eval 5 PASSED: Built-in MCP Rig MCP server (initialize + tools/list + zero-leak audit)")
 
 # ------------------------------------------------------------------
-# Eval 6: Switchboard Doctor CLI (`switchboard-proxy doctor --home`)
+# Eval 6: MCP Rig Doctor CLI (`mcprig-proxy doctor --home`)
 # ------------------------------------------------------------------
 doc_res = subprocess.run([proxy_bin, "doctor", "--home", home], capture_output=True, text=True, check=True)
 doc = json.loads(doc_res.stdout)
@@ -219,6 +219,6 @@ assert 0 <= doc["score"] <= 100, "Eval 6 valid health score range"
 assert doc["grade"] in ("A+", "A", "B", "C", "D", "F"), "Eval 6 valid letter grade"
 assert doc["clientsAudited"] == 4, "Eval 6 audited all 4 clients"
 assert any(f["id"] == "secrets::exposed" for f in doc["findings"]), "Eval 6 detected exposed secrets"
-print("  ✓ Eval 6 PASSED: Switchboard Doctor CLI health score & diagnostics verified")
+print("  ✓ Eval 6 PASSED: MCP Rig Doctor CLI health score & diagnostics verified")
 print("[evals] ALL 6 BEHAVIORAL EVALS PASSED.")
 PY

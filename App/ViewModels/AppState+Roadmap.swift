@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import SwitchboardCore
+import MCPRigCore
 import UniformTypeIdentifiers
 
 extension AppState {
@@ -50,7 +50,7 @@ extension AppState {
 
     public func pinCurrentTools(for server: MCPServerConfig) async {
         guard let probe = probeResults[server.id], probe.succeeded, !probe.tools.isEmpty else {
-            errorMessage = "Probe '\(server.name)' first so Switchboard can hash its tool schemas."
+            errorMessage = "Probe '\(server.name)' first so MCP Rig can hash its tool schemas."
             return
         }
         let records = probe.tools.map { tool in
@@ -157,7 +157,7 @@ extension AppState {
         panel.title = "Export Secret-Free Team Profile Bundle"
         panel.allowedContentTypes = [.json]
         let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
-        panel.nameFieldStringValue = "\(slug).switchboard-profile.json"
+        panel.nameFieldStringValue = "\(slug).mcprig-profile.json"
 
         let resp = await panel.begin()
         guard resp == .OK, let url = panel.url else { return }

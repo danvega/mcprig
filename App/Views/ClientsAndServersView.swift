@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct ClientsAndServersView: View {
@@ -217,7 +217,7 @@ struct ClientsAndServersView: View {
                         Image(systemName: "waveform.path.ecg")
                             .font(.caption)
                             .foregroundStyle(.blue)
-                            .help("Routed through Switchboard Proxy")
+                            .help("Routed through MCP Rig Proxy")
                             .accessibilityLabel("Proxied")
                     }
                     if hasPlaintext {
@@ -264,7 +264,7 @@ struct ClientsAndServersView: View {
                 Task { await appState.probeServer(server) }
             }
             if !server.isWrappedByProxy {
-                Button("Wrap with Switchboard Proxy") {
+                Button("Wrap with MCP Rig Proxy") {
                     Task { await appState.toggleProxyWrap(for: server) }
                 }
             }

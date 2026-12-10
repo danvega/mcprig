@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import SwitchboardCore
+import MCPRigCore
 
 extension AppState {
     // MARK: - Server Operations
@@ -38,7 +38,7 @@ extension AppState {
                 allowBreakingKeychainRefs: forceUnwrapKeychainRefs
             )
             await reloadAll()
-            flashStatus(nextWrapped ? "Wrapped '\(server.name)' with Switchboard Proxy" : "Unwrapped '\(server.name)'")
+            flashStatus(nextWrapped ? "Wrapped '\(server.name)' with MCP Rig Proxy" : "Unwrapped '\(server.name)'")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -237,7 +237,7 @@ extension AppState {
     public func exportRedactedTrace() async {
         let panel = NSSavePanel()
         panel.title = "Export Redacted MCP Traffic Trace"
-        panel.nameFieldStringValue = "switchboard-trace-redacted.json"
+        panel.nameFieldStringValue = "mcprig-trace-redacted.json"
         panel.allowedContentTypes = [.json]
 
         let response: NSApplication.ModalResponse
@@ -268,7 +268,7 @@ extension AppState {
 
     public func chooseProxyBinary() async {
         let panel = NSOpenPanel()
-        panel.title = "Choose Switchboard Proxy Executable"
+        panel.title = "Choose MCP Rig Proxy Executable"
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
 
@@ -284,7 +284,7 @@ extension AppState {
 
     public func resetProxyBinaryToBundled() {
         proxyBinaryPath = bundledProxyBinaryPath
-        flashStatus("Reset proxy path to bundled switchboard-proxy")
+        flashStatus("Reset proxy path to bundled mcprig-proxy")
     }
 
     public func revealInFinder(_ url: URL) {
@@ -379,20 +379,20 @@ extension AppState {
     public func copyBuiltInMCPServerConfig() {
         let snippet = """
         {
-          "switchboard": {
+          "mcprig": {
             "command": "\(proxyBinaryPath)",
             "args": ["mcp"]
           }
         }
         """
-        copyTransient(snippet, label: "Switchboard built-in MCP server config")
+        copyTransient(snippet, label: "MCP Rig built-in MCP server config")
     }
 
     @discardableResult
     public func activateLicense(key: String, email: String) async -> String? {
         do {
             licenseStatus = try await licenseManager.activate(key: key, email: email)
-            flashStatus("Switchboard Pro License activated — thank you!")
+            flashStatus("MCP Rig Pro License activated — thank you!")
             return nil
         } catch {
             errorMessage = error.localizedDescription

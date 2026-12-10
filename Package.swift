@@ -2,41 +2,41 @@
 import PackageDescription
 
 let package = Package(
-    name: "Switchboard",
+    name: "MCPRig",
     platforms: [
         .macOS(.v15),
     ],
     products: [
         .library(
-            name: "SwitchboardCore",
-            targets: ["SwitchboardCore"]
+            name: "MCPRigCore",
+            targets: ["MCPRigCore"]
         ),
         .executable(
-            name: "switchboard-proxy",
-            targets: ["SwitchboardProxyCLI"]
+            name: "mcprig-proxy",
+            targets: ["MCPRigProxyCLI"]
         ),
     ],
     targets: [
         .target(
-            name: "SwitchboardCore",
-            path: "Sources/SwitchboardCore",
+            name: "MCPRigCore",
+            path: "Sources/MCPRigCore",
             swiftSettings: [
                 .enableUpcomingFeature("ExistentialAny"),
             ]
         ),
         .executableTarget(
-            name: "SwitchboardProxyCLI",
-            dependencies: ["SwitchboardCore"],
-            path: "Sources/SwitchboardProxyCLI",
-            exclude: ["SwitchboardProxy.entitlements"],
+            name: "MCPRigProxyCLI",
+            dependencies: ["MCPRigCore"],
+            path: "Sources/MCPRigProxyCLI",
+            exclude: ["MCPRigProxy.entitlements"],
             swiftSettings: [
                 .enableUpcomingFeature("ExistentialAny"),
             ]
         ),
         .testTarget(
-            name: "SwitchboardCoreTests",
-            dependencies: ["SwitchboardCore"],
-            path: "Tests/SwitchboardCoreTests"
+            name: "MCPRigCoreTests",
+            dependencies: ["MCPRigCore"],
+            path: "Tests/MCPRigCoreTests"
         ),
     ],
     swiftLanguageModes: [.v6]

@@ -12,7 +12,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 OUT_DIR="${1:-$ROOT_DIR/.factory/visual-audit}"
-APP_BIN="$ROOT_DIR/.factory/derived-data/Build/Products/Release/Switchboard.app/Contents/MacOS/Switchboard"
+APP_BIN="$ROOT_DIR/.factory/derived-data/Build/Products/Release/MCP Rig.app/Contents/MacOS/MCP Rig"
 
 if [[ ! -x "$APP_BIN" ]]; then
   echo "[visual-audit] Release app not built yet — running scripts/release-preflight.sh..."

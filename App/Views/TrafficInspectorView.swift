@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct TrafficDirectionBadge: View {
@@ -183,7 +183,7 @@ struct TrafficInspectorView: View {
                 Text(
                     hasFilters && !appState.trafficEvents.isEmpty
                         ? "No captured JSON-RPC frames matched your current filter."
-                        : "Wrap any stdio MCP server with Switchboard Proxy to see live JSON-RPC calls, latency, and token cost."
+                        : "Wrap any stdio MCP server with MCP Rig Proxy to see live JSON-RPC calls, latency, and token cost."
                 )
             } actions: {
                 if hasFilters && !appState.trafficEvents.isEmpty {

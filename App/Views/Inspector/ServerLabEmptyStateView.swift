@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct ServerLabEmptyStateView: View {
@@ -13,11 +13,11 @@ struct ServerLabEmptyStateView: View {
                     Image(systemName: "wrench.and.screwdriver.fill")
                         .font(.system(size: 36))
                         .foregroundStyle(Color.accentColor)
-                    Text("Switchboard Native Server Lab")
+                    Text("MCP Rig Native Server Lab")
                         .font(.title3.weight(.semibold))
                     Text(
                         "Built-in Swift MCP protocol client — test work-in-progress stdio and Streamable HTTP/SSE " +
-                        "servers directly inside Switchboard with zero external npm inspector or browser tabs."
+                        "servers directly inside MCP Rig with zero external npm inspector or browser tabs."
                     )
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -84,12 +84,12 @@ struct ServerLabEmptyStateView: View {
                     }
 
                     starterCard(
-                        title: "Test Switchboard Built-in MCP",
-                        subtitle: "Connect live to Switchboard's own native Swift MCP server",
+                        title: "Test MCP Rig Built-in MCP",
+                        subtitle: "Connect live to MCP Rig's own native Swift MCP server",
                         symbol: "bolt.shield.fill",
                         tint: .green
                     ) {
-                        inspector.applyStarter(.switchboardBuiltIn, bundledProxyPath: appState.bundledProxyBinaryPath)
+                        inspector.applyStarter(.mcpRigBuiltIn, bundledProxyPath: appState.bundledProxyBinaryPath)
                         Task {
                             await inspector.connect(secretStore: appState.secretStore, simulatedDemo: false)
                         }

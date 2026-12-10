@@ -13,26 +13,32 @@ struct AboutView: View {
 
             let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
             VStack(spacing: 4) {
-                Text("Switchboard")
+                Text("MCP Rig")
                     .font(.title2.weight(.bold))
-                Text("Version \(version) • Native macOS MCP Control Center")
+                Text("Version \(version) • The native macOS workbench for your MCP servers")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Text(
-                "Manage, secure in macOS Keychain, profile-switch, and inspect every Model Context Protocol " +
+                "Wire up, test in Server Lab, secure in macOS Keychain, and inspect every Model Context Protocol " +
                 "server across every AI client on your Mac."
             )
             .font(.callout)
             .multilineTextAlignment(.center)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 340)
+
+            if let siteURL = URL(string: "https://getmcprig.com") {
+                Link("getmcprig.com", destination: siteURL)
+                    .font(.callout.weight(.medium))
+            }
 
             Divider()
 
             VStack(spacing: 8) {
-                Text("Built-in Switchboard MCP Server")
+                Text("Built-in MCP Rig Server")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Button {
@@ -44,7 +50,7 @@ struct AboutView: View {
                 .accessibilityIdentifier("about.copyMCPConfig")
             }
 
-            Text("Copyright © 2026 Dan Vega. Built with the macOS Personal Software Factory.")
+            Text("Copyright © 2026 Dan Vega. All rights reserved.")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

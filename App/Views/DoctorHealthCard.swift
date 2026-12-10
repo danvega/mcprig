@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct DoctorHealthCard: View {
@@ -11,7 +11,7 @@ struct DoctorHealthCard: View {
             HStack(spacing: 12) {
                 gradeBadge(grade: report.grade, score: report.score)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Switchboard Doctor — MCP Health Score")
+                    Text("MCP Rig Doctor — MCP Health Score")
                         .font(.headline)
                     Text(summaryLine(for: report))
                         .font(.caption)

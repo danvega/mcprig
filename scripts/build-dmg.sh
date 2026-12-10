@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build, optionally Developer-ID sign + notarize, and package Switchboard.app into a macOS DMG.
+# Build, optionally Developer-ID sign + notarize, and package MCP Rig.app into a macOS DMG.
 #
 # Local unsigned DMG test:
 #   ./scripts/build-dmg.sh
 #
 # Signed + Notarized commercial release:
 #   DEVELOPER_ID_APP="Developer ID Application: Dan Vega (TEAMID)" \
-#   NOTARY_PROFILE="switchboard-notary" \
+#   NOTARY_PROFILE="mcprig-notary" \
 #   ./scripts/build-dmg.sh
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,10 +20,10 @@ DERIVED="$ROOT_DIR/.factory/derived-data"
 STAGING="$(mktemp -d)"
 trap 'rm -rf "$STAGING"' EXIT
 
-echo ">>> [1/4] Generating Switchboard.xcodeproj via XcodeGen"
+echo ">>> [1/4] Generating MCPRig.xcodeproj via XcodeGen"
 xcodegen generate --spec project.yml
 
-echo ">>> [2/4] Building Release Switchboard.app (arm64)"
+echo ">>> [2/4] Building Release MCP Rig.app (arm64)"
 if [ -n "${DEVELOPER_ID_APP:-}" ]; then
   if [ -z "${DEVELOPMENT_TEAM:-}" ]; then
     echo "ERROR: DEVELOPMENT_TEAM must be set when signing with DEVELOPER_ID_APP."
@@ -39,8 +39,8 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
     EXTRA_SIGN_ARGS+=(PROVISIONING_PROFILE_SPECIFIER="$PROVISIONING_PROFILE_SPECIFIER")
   fi
   xcodebuild \
-    -project Switchboard.xcodeproj \
-    -scheme Switchboard \
+    -project MCPRig.xcodeproj \
+    -scheme MCPRig \
     -configuration Release \
     -derivedDataPath "$DERIVED" \
     -destination 'platform=macOS,arch=arm64' \
@@ -48,8 +48,8 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
     build | tail -n 25
 else
   xcodebuild \
-    -project Switchboard.xcodeproj \
-    -scheme Switchboard \
+    -project MCPRig.xcodeproj \
+    -scheme MCPRig \
     -configuration Release \
     -derivedDataPath "$DERIVED" \
     -destination 'platform=macOS,arch=arm64' \
@@ -59,9 +59,9 @@ else
     build | tail -n 25
 fi
 
-APP_PATH="$DERIVED/Build/Products/Release/Switchboard.app"
+APP_PATH="$DERIVED/Build/Products/Release/MCP Rig.app"
 if [ ! -d "$APP_PATH" ]; then
-  echo "ERROR: Switchboard.app not found at $APP_PATH"
+  echo "ERROR: MCP Rig.app not found at $APP_PATH"
   exit 1
 fi
 
@@ -72,15 +72,15 @@ fi
 
 echo ">>> [3/4] Preparing DMG staging folder"
 mkdir -p "$OUT_DIR"
-cp -R "$APP_PATH" "$STAGING/Switchboard.app"
+cp -R "$APP_PATH" "$STAGING/MCP Rig.app"
 ln -s /Applications "$STAGING/Applications"
 
-DMG_PATH="$OUT_DIR/Switchboard-${VERSION}-arm64.dmg"
+DMG_PATH="$OUT_DIR/MCPRig-${VERSION}-arm64.dmg"
 rm -f "$DMG_PATH"
 
 echo ">>> [4/4] Creating compressed DMG at $DMG_PATH"
 hdiutil create \
-  -volname "Switchboard" \
+  -volname "MCP Rig" \
   -srcfolder "$STAGING" \
   -ov \
   -format UDZO \

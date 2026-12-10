@@ -49,7 +49,7 @@ struct OnboardingQuickStartCard: View {
                 stepTile(
                     num: "4",
                     title: "Built-in MCP",
-                    detail: "Copy Switchboard's own MCP server snippet.",
+                    detail: "Copy MCP Rig's own MCP server snippet.",
                     done: copiedBuiltInMCP
                 ) {
                     appState.copyBuiltInMCPServerConfig()

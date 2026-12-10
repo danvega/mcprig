@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import OSLog
-import SwitchboardCore
+import MCPRigCore
 
 public enum InspectorTab: String, CaseIterable, Identifiable {
     case tools
@@ -42,7 +42,7 @@ public enum ToolInputMode: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 public final class InspectorState {
-    private static let logger = Logger(subsystem: "dev.danvega.switchboard", category: "InspectorState")
+    private static let logger = Logger(subsystem: "dev.danvega.mcprig", category: "InspectorState")
 
     // Target configuration
     public var activeTarget: InspectorTarget

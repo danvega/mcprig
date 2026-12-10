@@ -1,4 +1,4 @@
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct BackupsView: View {
@@ -59,7 +59,7 @@ struct BackupsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { backup in
-            Text("Switchboard will snapshot your current config first, then atomically restore '\(backup.reason)'.")
+            Text("MCP Rig will snapshot your current config first, then atomically restore '\(backup.reason)'.")
         }
     }
 
@@ -76,7 +76,7 @@ struct BackupsView: View {
                 Text(
                     appState.searchText.isEmpty
                         ? "Every time you toggle a server, switch profiles, or migrate a secret, " +
-                          "Switchboard snapshots the previous config here."
+                          "MCP Rig snapshots the previous config here."
                         : "No backup snapshots matched '\(appState.searchText)'."
                 )
             } actions: {

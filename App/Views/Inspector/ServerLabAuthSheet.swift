@@ -1,5 +1,5 @@
 import AppKit
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 /// Native Auth & Visual OAuth 2.1 / PKCE (S256) / RFC 9728 / RFC 8414 / JWT Claims Debugger for Server Lab.
@@ -100,7 +100,7 @@ struct ServerLabAuthSheet: View {
                 .foregroundStyle(.secondary)
         case .bearerToken:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Bearer Token (supports keychain://switchboard/...)").font(.caption.weight(.semibold))
+                Text("Bearer Token (supports keychain://mcprig/...)").font(.caption.weight(.semibold))
                 SecureField("Paste JWT / Bearer token or keychain:// reference", text: $bearerToken)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout.monospaced())

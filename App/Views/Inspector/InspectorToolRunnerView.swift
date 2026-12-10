@@ -1,5 +1,5 @@
 import AppKit
-import SwitchboardCore
+import MCPRigCore
 import SwiftUI
 
 struct InspectorToolRunnerView: View {

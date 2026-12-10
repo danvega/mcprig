@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import SwitchboardCore
+import MCPRigCore
 
 public enum ServerLabStarter: String, CaseIterable, Identifiable {
     case localHTTP
@@ -9,7 +9,7 @@ public enum ServerLabStarter: String, CaseIterable, Identifiable {
     case pythonUV
     case dockerStdio
     case localBinary
-    case switchboardBuiltIn
+    case mcpRigBuiltIn
 
     public var id: String { rawValue }
 }
@@ -58,9 +58,9 @@ extension InspectorState {
                 command: "",
                 args: []
             ))
-        case .switchboardBuiltIn:
+        case .mcpRigBuiltIn:
             loadTarget(InspectorTarget(
-                name: "Switchboard Built-in MCP",
+                name: "MCP Rig Built-in MCP",
                 transport: .stdio,
                 command: bundledProxyPath,
                 args: ["mcp"]
