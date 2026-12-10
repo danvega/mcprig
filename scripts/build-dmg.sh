@@ -15,6 +15,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 OUT_DIR="$ROOT_DIR/dist"
 DERIVED="$ROOT_DIR/.factory/derived-data"
 STAGING="$(mktemp -d)"
@@ -30,6 +31,8 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
     exit 1
   fi
   EXTRA_SIGN_ARGS=(
+    MARKETING_VERSION="$VERSION"
+    CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
     CODE_SIGN_STYLE=Manual
     DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM"
     CODE_SIGN_IDENTITY="$DEVELOPER_ID_APP"
@@ -53,6 +56,8 @@ else
     -configuration Release \
     -derivedDataPath "$DERIVED" \
     -destination 'platform=macOS,arch=arm64' \
+    MARKETING_VERSION="$VERSION" \
+    CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_IDENTITY="" \
@@ -106,11 +111,22 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
 fi
 
 if [ -n "${NOTARY_PROFILE:-}" ]; then
-  echo ">>> Submitting DMG to Apple Notary Service..."
+  echo ">>> Submitting DMG to Apple Notary Service (Keychain profile: $NOTARY_PROFILE)..."
   xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$DMG_PATH"
   xcrun stapler validate "$DMG_PATH"
+elif [ -n "${APPLE_API_KEY_FILE:-}" ] && [ -n "${APPLE_API_KEY_ID:-}" ] && [ -n "${APPLE_API_ISSUER_ID:-}" ]; then
+  echo ">>> Submitting DMG to Apple Notary Service (App Store Connect API key)..."
+  xcrun notarytool submit "$DMG_PATH" \
+    --key "$APPLE_API_KEY_FILE" \
+    --key-id "$APPLE_API_KEY_ID" \
+    --issuer "$APPLE_API_ISSUER_ID" \
+    --wait
+  xcrun stapler staple "$DMG_PATH"
+  xcrun stapler validate "$DMG_PATH"
 fi
+
+shasum -a 256 "$DMG_PATH" > "${DMG_PATH}.sha256"
 
 echo "============================================================"
 echo " DMG READY: $DMG_PATH"
