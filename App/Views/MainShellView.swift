@@ -95,10 +95,14 @@ struct MainShellView: View {
             SecretMigrationPreviewSheet(preview: preview)
                 .environment(appState)
         }
-        .sheet(isPresented: $bindableState.showingNewServerSheet) {
-            ServerEditorSheet(existing: nil)
-                .environment(appState)
-        }
+        .sheet(
+            isPresented: $bindableState.showingNewServerSheet,
+            onDismiss: { appState.prefillNewServer = nil },
+            content: {
+                ServerEditorSheet(existing: nil, prefill: appState.prefillNewServer)
+                    .environment(appState)
+            }
+        )
         .sheet(item: $bindableState.editingServer) { server in
             ServerEditorSheet(existing: server)
                 .environment(appState)
@@ -127,6 +131,10 @@ struct MainShellView: View {
                     .servers,
                     badge: appState.allServers.count,
                     badgeWarning: !appState.malformedClients.isEmpty
+                )
+                sidebarRow(
+                    .inspector,
+                    badge: appState.inspector.isConnected ? appState.inspector.tools.count : 0
                 )
                 sidebarRow(.profiles, badge: appState.profiles.count)
             }
@@ -247,6 +255,8 @@ struct MainShellView: View {
             OverviewView()
         case .servers:
             ClientsAndServersView()
+        case .inspector:
+            MCPInspectorView()
         case .profiles:
             ProfilesView()
         case .secrets:

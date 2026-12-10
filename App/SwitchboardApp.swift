@@ -58,6 +58,11 @@ struct SwitchboardApp: App {
                 }
                 .keyboardShortcut("r", modifiers: .command)
 
+                Button("Open MCP Inspector") {
+                    appState.selectedSection = .inspector
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
                 Button(appState.workspaceMode == .demo ? "Switch to Live Mac Scan" : "Switch to Demo Workspace") {
                     let next: WorkspaceMode = appState.workspaceMode == .demo ? .liveMac : .demo
                     appState.requestWorkspaceModeSwitch(next)

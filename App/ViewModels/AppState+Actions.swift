@@ -409,4 +409,25 @@ extension AppState {
             errorMessage = error.localizedDescription
         }
     }
+
+    // MARK: - MCP Inspector Coordination
+
+    public func connectInspector() async {
+        await inspector.connect(secretStore: secretStore, simulatedDemo: workspaceMode == .demo)
+    }
+
+    public func openInInspector(_ server: MCPServerConfig) {
+        inspector.loadFromServer(server)
+        selectedSection = .inspector
+        Task {
+            await connectInspector()
+        }
+    }
+
+    public func installInspectorTargetToClient() {
+        inspector.syncArgumentsFromLine()
+        let defaultClient = selectedClientFilter ?? discoveredClients.first?.client ?? .claudeDesktop
+        prefillNewServer = inspector.activeTarget.toServerConfig(client: defaultClient)
+        showingNewServerSheet = true
+    }
 }

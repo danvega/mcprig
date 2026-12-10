@@ -53,9 +53,11 @@ public final class AppState {
     public private(set) var displayRedactor = SecretRedactor()
 
     // UI Feedback & Sheets
+    public let inspector = InspectorState()
     public var pendingProfilePreview: ProfileSwitchPreview?
     public var pendingSecretMigration: SecretMigrationPreview?
     public var showingNewServerSheet: Bool = false
+    public var prefillNewServer: MCPServerConfig?
     public var showingCommandPalette: Bool = false
     public var editingServer: MCPServerConfig?
     public var copyingServer: MCPServerConfig?
@@ -289,6 +291,7 @@ extension AppState {
             guard workspaceGeneration == gen, !Task.isCancelled else { return }
             resetWorkspaceScopedUIState()
             configureServices(home: nextServices.home, storage: nextServices.storage, secrets: nextServices.secrets)
+            await inspector.configure(storageRoot: nextServices.storage)
             await reloadAll()
             guard workspaceGeneration == gen, !Task.isCancelled else { return }
             flashStatus("Switched to \(mode.displayName)")

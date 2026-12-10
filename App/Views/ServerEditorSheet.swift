@@ -19,6 +19,12 @@ struct ServerEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let existing: MCPServerConfig?
+    let prefill: MCPServerConfig?
+
+    init(existing: MCPServerConfig?, prefill: MCPServerConfig? = nil) {
+        self.existing = existing
+        self.prefill = prefill
+    }
 
     @State private var name: String = ""
     @State private var client: MCPClientKind = .claudeDesktop
@@ -235,20 +241,20 @@ struct ServerEditorSheet: View {
         if let selectedFilter = appState.selectedClientFilter, existing == nil {
             client = selectedFilter
         }
-        guard let existing else { return }
-        name = existing.name
-        client = existing.client
-        switch existing.transport {
+        guard let source = existing ?? prefill else { return }
+        name = source.name
+        client = source.client
+        switch source.transport {
         case .stdio:
             transportChoice = .stdio
-            command = existing.effectiveCommand ?? ""
-            argumentsText = existing.effectiveArgs.joined(separator: " ")
+            command = source.effectiveCommand ?? ""
+            argumentsText = InspectorTarget.formatArgumentLine(source.effectiveArgs)
         case let .http(url, _, _):
             transportChoice = .http
             endpointURL = url
         }
-        envRows = existing.env.keys.sorted().map { key in
-            let val = existing.env[key] ?? ""
+        envRows = source.env.keys.sorted().map { key in
+            let val = source.env[key] ?? ""
             return EnvRowItem(
                 key: key,
                 value: val,
@@ -271,7 +277,7 @@ struct ServerEditorSheet: View {
         case .http:
             let existingHeaders: [String: String]
             let existingURLField: String
-            if case let .http(_, headers, urlFieldName) = existing?.transport {
+            if case let .http(_, headers, urlFieldName) = (existing ?? prefill)?.transport {
                 existingHeaders = headers
                 existingURLField = urlFieldName
             } else {

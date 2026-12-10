@@ -65,6 +65,16 @@ struct ServerDetailInspector: View {
                     .background(Color.accentColor.opacity(0.15), in: Capsule())
                 Spacer()
                 Button {
+                    appState.openInInspector(server)
+                } label: {
+                    Label("Inspect", systemImage: "wrench.and.screwdriver")
+                }
+                .controlSize(.small)
+                .help("Open and interactively test '\(server.name)' in MCP Inspector")
+                .accessibilityLabel("Test \(server.name) in MCP Inspector")
+                .accessibilityIdentifier("inspector.openInMCPInspector")
+
+                Button {
                     appState.editingServer = server
                 } label: {
                     Image(systemName: "pencil")

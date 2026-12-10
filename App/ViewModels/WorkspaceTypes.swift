@@ -3,6 +3,7 @@ import Foundation
 public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
     case overview
     case servers
+    case inspector
     case profiles
     case secrets
     case traffic
@@ -14,6 +15,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Overview"
         case .servers: "Clients & Servers"
+        case .inspector: "MCP Inspector"
         case .profiles: "Profiles"
         case .secrets: "Secrets Vault"
         case .traffic: "Live Traffic"
@@ -25,6 +27,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "gauge.with.dots.needle.50percent"
         case .servers: "server.rack"
+        case .inspector: "wrench.and.screwdriver"
         case .profiles: "square.stack.3d.up"
         case .secrets: "key.fill"
         case .traffic: "waveform.path.ecg"
@@ -36,6 +39,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Filter servers, profiles, or traffic…"
         case .servers: "Filter servers, tools, env keys, or commands…"
+        case .inspector: "Filter tools, resources, prompts, or console logs…"
         case .profiles: "Filter profiles or included servers…"
         case .secrets: "Filter secret keys, servers, or clients…"
         case .traffic: "Filter methods, servers, or payloads…"
