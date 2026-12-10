@@ -368,6 +368,7 @@ public enum MCPInspectorError: LocalizedError, Sendable {
     case invalidTarget(String)
     case executableNotFound(String)
     case connectionClosed(String)
+    case serverUnreachable(String)
     case timedOut(String)
     case protocolError(String)
     case invalidArguments(String)
@@ -382,6 +383,8 @@ public enum MCPInspectorError: LocalizedError, Sendable {
             "Executable '\(cmd)' was not found in trusted PATH."
         case .connectionClosed(let msg):
             "MCP server connection closed: \(msg)"
+        case .serverUnreachable(let msg):
+            msg
         case .timedOut(let method):
             "Timed out waiting for response to '\(method)'."
         case .protocolError(let msg):

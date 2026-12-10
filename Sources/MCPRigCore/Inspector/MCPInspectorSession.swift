@@ -121,6 +121,7 @@ public actor MCPInspectorSession {
                 wireEntries: wireLog
             )
         } catch {
+            appendWire(direction: .system, method: "initialize", summary: "Connect failed", payload: error.localizedDescription)
             disconnect()
             throw error
         }

@@ -38,7 +38,6 @@ struct OverviewView: View {
             }
             .padding(24)
         }
-        .navigationTitle("Overview")
     }
 
     private var headerRow: some View {

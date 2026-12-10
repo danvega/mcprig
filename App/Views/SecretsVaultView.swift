@@ -22,7 +22,6 @@ struct SecretsVaultView: View {
             }
             .padding(24)
         }
-        .navigationTitle("Secrets Vault")
         .sheet(item: $remediatingFinding) { finding in
             SecretRemediationSheet(finding: finding)
                 .environment(appState)

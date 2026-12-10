@@ -30,10 +30,11 @@ struct MainShellView: View {
                     .animation(.easeOut(duration: 0.18), value: appState.statusMessage)
             }
         }
+        .navigationTitle(appState.selectedSection.title)
         .searchable(
             text: $bindableState.searchText,
             placement: .toolbar,
-            prompt: appState.selectedSection.searchPrompt
+            prompt: "Search servers, tools, secrets, or registry…"
         )
         .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .toolbar {
@@ -61,7 +62,6 @@ struct MainShellView: View {
                     Task { await appState.rescanManually() }
                 } label: {
                     Label("Rescan", systemImage: "arrow.clockwise")
-                        .symbolEffect(.rotate, isActive: appState.isLoading)
                 }
                 .disabled(appState.isLoading)
                 .help("Rescan all MCP client configs (⌘R)")

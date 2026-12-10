@@ -80,7 +80,6 @@ struct ProfilesView: View {
             }
             .padding(24)
         }
-        .navigationTitle("Profiles")
         .sheet(isPresented: $showingNewSheet) {
             ProfileEditorSheet(existing: nil)
                 .environment(appState)

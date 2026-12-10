@@ -102,7 +102,10 @@ extension AppState {
             flashStatus("Connecting '\(item.displayName)' in Playground…")
             let store = secretStore
             let isDemo = workspaceMode == .demo
-            Task { await inspector.connect(secretStore: store, simulatedDemo: isDemo) }
+            Task { @MainActor in
+                await Task.yield()
+                await inspector.connect(secretStore: store, simulatedDemo: isDemo)
+            }
         }
     }
 }

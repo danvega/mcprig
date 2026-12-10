@@ -359,3 +359,32 @@ struct MCPInspectorTests {
         #expect(sawToolCallName.withLock { $0 } == "get-menu")
     }
 }
+
+extension MCPInspectorTests {
+    @Test("Stopped local HTTP server reports friendly 'doesn't appear to be running' error")
+    func unreachableLocalHTTPServerProducesFriendlyError() async {
+        let session = MCPInspectorSession(httpExecutor: { _ in
+            throw URLError(.cannotConnectToHost)
+        })
+        let target = InspectorTarget(
+            name: "Coffee Orders",
+            transport: .http,
+            url: "http://localhost:8080/mcp"
+        )
+
+        do {
+            _ = try await session.connect(target: target, secretStore: InMemorySecretStore())
+            Issue.record("Expected serverUnreachable error")
+        } catch let error as MCPInspectorError {
+            let desc = error.localizedDescription
+            #expect(desc.contains("doesn't appear to be running"))
+            #expect(desc.contains("http://localhost:8080/mcp"))
+        } catch {
+            Issue.record("Expected MCPInspectorError, got \(error)")
+        }
+
+        #expect(await session.isConnected == false)
+        let entries = await session.currentWireEntries()
+        #expect(entries.contains { $0.summary == "Connect failed" })
+    }
+}

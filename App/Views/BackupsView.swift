@@ -26,7 +26,6 @@ struct BackupsView: View {
         } trailing: {
             backupPreview
         }
-        .navigationTitle("Backups & Rollback")
         .onChange(of: appState.backups, initial: true) { _, newList in
             if let current = selectedBackupID, !newList.contains(where: { $0.id == current }) {
                 selectedBackupID = newList.first?.id

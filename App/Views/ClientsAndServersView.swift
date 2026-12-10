@@ -14,7 +14,6 @@ struct ClientsAndServersView: View {
         } trailing: {
             serverInspectorPane
         }
-        .navigationTitle("Clients & Servers")
     }
 
     private var serverListPane: some View {

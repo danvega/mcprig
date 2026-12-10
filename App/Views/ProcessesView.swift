@@ -38,7 +38,6 @@ struct ProcessesView: View {
                 .listStyle(.inset)
             }
         }
-        .navigationTitle("Processes")
         .task {
             await appState.refreshRunningProcesses()
         }

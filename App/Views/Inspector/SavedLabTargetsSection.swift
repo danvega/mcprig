@@ -131,7 +131,10 @@ private struct SavedLabTargetRow: View {
             Button {
                 appState.inspector.loadTarget(target)
                 appState.selectedSection = .inspector
-                Task { await appState.connectInspector() }
+                Task { @MainActor in
+                    await Task.yield()
+                    await appState.connectInspector()
+                }
             } label: {
                 Label("Connect", systemImage: "play.fill")
             }

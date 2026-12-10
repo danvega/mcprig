@@ -37,7 +37,6 @@ struct DiscoverView: View {
             }
             .padding(20)
         }
-        .navigationTitle("Discover")
         .onChange(of: appState.searchText) { _, newValue in
             appState.discover.scheduleRegistrySearch(query: newValue)
         }

@@ -61,7 +61,6 @@ struct TrafficInspectorView: View {
                     .frame(minHeight: 200)
             }
         }
-        .navigationTitle("Live Traffic Inspector")
         .confirmationDialog("Clear All Captured Traffic?", isPresented: $confirmingClear) {
             Button("Clear Traffic Log", role: .destructive) {
                 Task { await appState.clearTraffic() }

@@ -54,7 +54,19 @@ struct MCPHTTPClientTransport: Sendable {
             req.setValue(value, forHTTPHeaderField: key)
         }
 
-        let reply = try await executor(req)
+        let reply: Reply
+        do {
+            reply = try await executor(req)
+        } catch let urlError as URLError {
+            throw Self.friendlyTransportError(urlError, endpointURL: endpointURL, timeoutSeconds: timeoutSeconds)
+        } catch {
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain {
+                let mapped = URLError(URLError.Code(rawValue: nsError.code))
+                throw Self.friendlyTransportError(mapped, endpointURL: endpointURL, timeoutSeconds: timeoutSeconds)
+            }
+            throw error
+        }
         if reply.statusCode == 400, !reply.body.isEmpty {
             let extracted = Self.extractJSONPayload(from: reply.body, contentType: reply.contentType)
             if let obj = try? JSONSerialization.jsonObject(with: extracted) as? [String: Any],
@@ -94,10 +106,55 @@ struct MCPHTTPClientTransport: Sendable {
         return data
     }
 
-    static func isSecureOrLoopback(_ url: URL) -> Bool {
-        if url.scheme?.lowercased() == "https" { return true }
+    static func isLoopbackHost(_ url: URL) -> Bool {
         let host = url.host?.lowercased() ?? ""
         return host == "localhost" || host == "127.0.0.1" || host == "::1"
+    }
+
+    static func isSecureOrLoopback(_ url: URL) -> Bool {
+        if url.scheme?.lowercased() == "https" { return true }
+        return isLoopbackHost(url)
+    }
+
+    static func friendlyTransportError(
+        _ error: URLError,
+        endpointURL: URL,
+        timeoutSeconds: TimeInterval
+    ) -> MCPInspectorError {
+        let endpoint = endpointURL.absoluteString
+        let host = endpointURL.host ?? endpoint
+        let isLocal = isLoopbackHost(endpointURL)
+
+        switch error.code {
+        case .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet:
+            if isLocal {
+                return .serverUnreachable(
+                    "Server doesn't appear to be running at \(endpoint). "
+                        + "Start your local MCP server and try connecting again."
+                )
+            }
+            return .serverUnreachable(
+                "Could not connect to \(host). Verify the server is running and reachable."
+            )
+        case .timedOut:
+            return .serverUnreachable(
+                "Connection to \(endpoint) timed out after \(Int(timeoutSeconds))s. "
+                    + "The server may still be starting up or not responding to MCP initialize."
+            )
+        case .cannotFindHost, .dnsLookupFailed:
+            return .serverUnreachable(
+                "Could not find host '\(host)'. Check the endpoint URL for typos."
+            )
+        case .secureConnectionFailed, .serverCertificateUntrusted,
+             .serverCertificateHasBadDate, .serverCertificateNotYetValid:
+            return .serverUnreachable(
+                "TLS/HTTPS handshake failed for \(host). Check the certificate or use http:// for local dev."
+            )
+        default:
+            return .serverUnreachable(
+                "Could not reach \(endpoint): \(error.localizedDescription)"
+            )
+        }
     }
 
     private static func defaultExecutor(_ request: URLRequest) async throws -> Reply {

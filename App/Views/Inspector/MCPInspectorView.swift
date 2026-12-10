@@ -25,7 +25,6 @@ struct MCPInspectorView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("Playground")
         .sheet(isPresented: $bindableInspector.showingTargetConfigSheet) {
             InspectorTargetConfigSheet()
                 .environment(appState)
@@ -332,16 +331,17 @@ private extension MCPInspectorView {
     func inspectorErrorStrip(_ message: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.orange)
             Text(message)
                 .font(.callout)
                 .textSelection(.enabled)
             Spacer()
-            Button("View Console") {
-                appState.inspector.selectedTab = .console
+            Button("Retry") {
+                Task { await appState.connectInspector() }
             }
+            .buttonStyle(.bordered)
             .controlSize(.small)
-            .disabled(appState.inspector.wireEntries.isEmpty)
+            .disabled(appState.inspector.isConnecting)
             Button("Dismiss") {
                 appState.inspector.connectionError = nil
             }
@@ -349,7 +349,7 @@ private extension MCPInspectorView {
             .controlSize(.small)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Color.red.opacity(0.11))
+        .padding(.vertical, 10)
+        .background(Color.orange.opacity(0.12))
     }
 }
