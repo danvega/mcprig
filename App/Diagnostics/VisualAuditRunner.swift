@@ -201,6 +201,10 @@ enum VisualAuditRunner {
                 view: SaveLabTargetSheet(existing: nil).environment(state)
             ),
             makeSheetSpec(
+                "Sheet: Secret Remediation", "20-sheet-secret-remediation.png", width: 580, height: 470,
+                view: SecretRemediationSheet(finding: sampleHTTPFinding).environment(state)
+            ),
+            makeSheetSpec(
                 "Settings Window", "17-settings.png", width: 580, height: 390,
                 view: SettingsView().environment(state)
             ),
@@ -223,6 +227,18 @@ enum VisualAuditRunner {
             ))
         }
         return list
+    }
+
+    private static var sampleHTTPFinding: SecretFinding {
+        SecretFinding(
+            client: .codex,
+            serverName: "contentos",
+            key: "X-API-Key",
+            location: .httpHeader,
+            maskedPreview: "ca41••••b11a",
+            reason: "Sensitive key 'X-API-Key' stored in plaintext",
+            isKeychainReference: false
+        )
     }
 
     private static func makeSheetSpec<V: View>(

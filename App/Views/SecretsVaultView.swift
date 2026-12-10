@@ -3,17 +3,30 @@ import SwiftUI
 
 struct SecretsVaultView: View {
     @Environment(AppState.self) private var appState
+    @State private var remediatingFinding: SecretFinding?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 headerRow
+                if !appState.exposedSecrets.isEmpty {
+                    SecretsRiskExplainerCard(
+                        exposedCount: appState.exposedSecrets.count,
+                        hasStdioExposed: appState.exposedSecrets.contains { $0.location == .environmentVariable },
+                        hasHTTPExposed: appState.exposedSecrets.contains { $0.location == .httpHeader },
+                        hasArgExposed: appState.exposedSecrets.contains { $0.location == .commandArgument }
+                    )
+                }
                 exposedSection
                 securedSection
             }
             .padding(24)
         }
         .navigationTitle("Secrets Vault")
+        .sheet(item: $remediatingFinding) { finding in
+            SecretRemediationSheet(finding: finding)
+                .environment(appState)
+        }
     }
 
     private var headerRow: some View {
@@ -136,6 +149,14 @@ struct SecretsVaultView: View {
                     .accessibilityIdentifier("secrets.migrate.\(finding.id)")
                 } else {
                     HStack(spacing: 6) {
+                        Button("How to Fix") {
+                            remediatingFinding = finding
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .controlSize(.small)
+                        .help("See why this secret is exposed and copy a safe Keychain / env-var replacement")
+
                         Button("Edit Server") {
                             appState.selectedClientFilter = finding.client
                             if let server = appState.allServers.first(where: {
