@@ -14,11 +14,16 @@ struct MainShellView: View {
                 if let error = appState.errorMessage {
                     errorBanner(error)
                 }
-                if let status = appState.statusMessage {
-                    statusBanner(status)
-                }
                 detailContent
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .bottomTrailing) {
+                        if let status = appState.statusMessage {
+                            statusToast(status)
+                                .padding(16)
+                                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.18), value: appState.statusMessage)
             }
         }
         .searchable(
@@ -67,13 +72,8 @@ struct MainShellView: View {
                 Button {
                     Task { await appState.rescanManually() }
                 } label: {
-                    if appState.isLoading {
-                        ProgressView()
-                            .controlSize(.small)
-                            .accessibilityLabel("Scanning MCP configurations")
-                    } else {
-                        Label("Rescan", systemImage: "arrow.clockwise")
-                    }
+                    Label("Rescan", systemImage: "arrow.clockwise")
+                        .symbolEffect(.rotate, isActive: appState.isLoading)
                 }
                 .disabled(appState.isLoading)
                 .help("Rescan all MCP client configs (⌘R)")
@@ -238,10 +238,11 @@ struct MainShellView: View {
                     .accessibilityIdentifier("sidebar.scanMyMac")
                 }
             }
+            .frame(minHeight: 18)
             Text(appState.workspaceMode.subtitle)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
+                .lineLimit(2, reservesSpace: true)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -297,17 +298,19 @@ struct MainShellView: View {
         .background(Color.red.opacity(0.12))
     }
 
-    private func statusBanner(_ message: String) -> some View {
+    private func statusToast(_ message: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
                 .accessibilityHidden(true)
             Text(message)
-                .font(.callout)
-            Spacer()
+                .font(.callout.weight(.medium))
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(Color.green.opacity(0.10))
+        .padding(.vertical, 9)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().stroke(.quaternary, lineWidth: 1))
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        .allowsHitTesting(false)
     }
 }

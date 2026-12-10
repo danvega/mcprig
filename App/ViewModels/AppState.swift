@@ -289,10 +289,9 @@ extension AppState {
             }
 
             guard workspaceGeneration == gen, !Task.isCancelled else { return }
-            resetWorkspaceScopedUIState()
             configureServices(home: nextServices.home, storage: nextServices.storage, secrets: nextServices.secrets)
             await inspector.configure(storageRoot: nextServices.storage)
-            await reloadAll()
+            await reloadAll(resetWorkspaceUI: true)
             guard workspaceGeneration == gen, !Task.isCancelled else { return }
             flashStatus("Switched to \(mode.displayName)")
         } catch {
@@ -328,7 +327,7 @@ extension AppState {
         self.secretStore = secrets
     }
 
-    public func reloadAll() async {
+    public func reloadAll(resetWorkspaceUI: Bool = false) async {
         let gen = workspaceGeneration
         let loadedSnapshots = await configStore.discoverAll()
         let loadedProfiles = await profileManager.loadProfiles()
@@ -338,6 +337,9 @@ extension AppState {
         let loadedLicense = await licenseManager.currentStatus()
         guard workspaceGeneration == gen else { return }
 
+        if resetWorkspaceUI {
+            resetWorkspaceScopedUIState()
+        }
         snapshots = loadedSnapshots
         secretFindings = SecretDetector.scan(snapshots: loadedSnapshots)
         displayRedactor = SecretRedactor(
