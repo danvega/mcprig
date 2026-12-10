@@ -2,59 +2,104 @@ import MCPRigCore
 import SwiftUI
 
 struct WorkspaceSwitcherFooter: View {
+    private static let localMachineName: String = {
+        let name = Host.current().localizedName?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? "This Mac" : name
+    }()
+
     @Environment(AppState.self) private var appState
     @State private var showingWorkspacePopover = false
+    @State private var isHoveringCard = false
+
+    private var activeTitle: String {
+        appState.workspaceMode == .liveMac ? Self.localMachineName : "Demo Workspace"
+    }
+
+    private var activeStatSubtitle: String {
+        let activeCount = appState.activeServers.count
+        let clientCount = appState.discoveredClients.count
+        let clientWord = clientCount == 1 ? "client" : "clients"
+        if appState.workspaceMode == .demo {
+            return "Sandbox · \(activeCount) active"
+        }
+        return "\(activeCount) active · \(clientCount) \(clientWord)"
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 0) {
             Divider()
             Button {
                 showingWorkspacePopover.toggle()
             } label: {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(appState.workspaceMode == .demo ? Color.blue : Color.green)
-                        .frame(width: 8, height: 8)
+                HStack(spacing: 9) {
+                    workspaceIconBadge(
+                        symbol: appState.workspaceMode == .liveMac ? "laptopcomputer" : "sparkles",
+                        accent: appState.workspaceMode == .liveMac ? .green : .blue
+                    )
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("WORKSPACE")
-                            .font(.system(size: 9, weight: .semibold))
-                            .tracking(0.5)
-                            .foregroundStyle(.secondary)
-                        Text(appState.workspaceMode == .liveMac ? "This Mac" : "Demo Workspace")
+                        Text(activeTitle)
                             .font(.callout.weight(.semibold))
                             .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Text(activeStatSubtitle)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(.quaternary.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(.separator.opacity(0.55), lineWidth: 1)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 8)
+                .background(
+                    isHoveringCard
+                        ? AnyShapeStyle(.quaternary.opacity(0.9))
+                        : AnyShapeStyle(.quaternary.opacity(0.55)),
+                    in: RoundedRectangle(cornerRadius: 9)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9)
+                        .strokeBorder(.separator.opacity(isHoveringCard ? 0.75 : 0.45), lineWidth: 1)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 9))
             }
             .buttonStyle(.plain)
+            .onHover { isHoveringCard = $0 }
             .popover(isPresented: $showingWorkspacePopover, arrowEdge: .top) {
                 workspacePopover
             }
             .help("Switch active MCP Rig workspace (⇧⌘M)")
-            .accessibilityLabel("Workspace Switcher: \(appState.workspaceMode.displayName)")
+            .accessibilityLabel("Workspace Switcher: \(activeTitle), \(activeStatSubtitle)")
             .accessibilityIdentifier("sidebar.workspaceSwitcher")
-
-            Text(appState.workspaceMode.subtitle)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(2, reservesSpace: true)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 10)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
         .background(.bar)
+    }
+
+    private func workspaceIconBadge(symbol: String, accent: Color) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            RoundedRectangle(cornerRadius: 7)
+                .fill(accent.opacity(0.14))
+                .frame(width: 28, height: 28)
+                .overlay {
+                    Image(systemName: symbol)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(accent)
+                }
+            Circle()
+                .fill(accent)
+                .frame(width: 7, height: 7)
+                .overlay(
+                    Circle()
+                        .stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 1.5)
+                )
+                .offset(x: 2, y: 2)
+        }
     }
 
     private var workspacePopover: some View {
@@ -97,15 +142,15 @@ struct WorkspaceSwitcherFooter: View {
             .buttonStyle(.plain)
         }
         .padding(10)
-        .frame(width: 248)
+        .frame(width: 256)
     }
 
     private func workspaceOptionRow(mode: WorkspaceMode) -> some View {
         let isActive = appState.workspaceMode == mode
-        let title = mode == .liveMac ? "This Mac" : "Demo Workspace"
+        let title = mode == .liveMac ? Self.localMachineName : "Demo Workspace"
         let subtitle = mode == .liveMac ? "Local MCP configs & Keychain" : "Isolated sample sandbox"
         let symbol = mode == .liveMac ? "laptopcomputer" : "sparkles"
-        let dotColor: Color = mode == .liveMac ? .green : .blue
+        let accent: Color = mode == .liveMac ? .green : .blue
 
         return Button {
             showingWorkspacePopover = false
@@ -114,19 +159,12 @@ struct WorkspaceSwitcherFooter: View {
             }
         } label: {
             HStack(spacing: 10) {
-                ZStack(alignment: .bottomTrailing) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(isActive ? Color.accentColor : .secondary)
-                        .frame(width: 24, height: 24)
-                    Circle()
-                        .fill(dotColor)
-                        .frame(width: 7, height: 7)
-                }
+                workspaceIconBadge(symbol: symbol, accent: accent)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(.primary)
+                        .lineLimit(1)
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
