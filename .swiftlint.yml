@@ -1,0 +1,79 @@
+# SwiftLint strict configuration for macOS Personal Software Factory
+included:
+  - Sources
+  - App
+
+excluded:
+  - .build
+  - .factory
+  - Tests
+  - DerivedData
+
+disabled_rules:
+  - trailing_comma
+  - todo
+
+opt_in_rules:
+  - closure_spacing
+  - collection_alignment
+  - empty_count
+  - empty_string
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - implicit_return
+  - last_where
+  - modifier_order
+  - overridden_super_call
+  - private_action
+  - private_outlet
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - sorted_first_last
+  - toggle_bool
+  - unavailable_function
+  - unneeded_parentheses_in_closure_argument
+  - yoda_condition
+
+line_length:
+  warning: 130
+  error: 160
+  ignores_comments: true
+  ignores_urls: true
+  ignores_interpolated_strings: true
+
+file_length:
+  warning: 450
+  error: 650
+
+type_body_length:
+  warning: 320
+  error: 450
+
+function_body_length:
+  warning: 75
+  error: 110
+
+cyclomatic_complexity:
+  warning: 12
+  error: 18
+
+identifier_name:
+  min_length:
+    warning: 2
+    error: 1
+  excluded:
+    - id
+    - ok
+    - to
+    - at
+    - in
+    - x
+    - y
+
+force_cast: error
+force_try: error
+force_unwrapping: error
+
+reporter: "xcode"

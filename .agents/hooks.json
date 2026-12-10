@@ -1,0 +1,48 @@
+{
+  "macos-factory-session": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/session-start.sh",
+        "timeout": 10
+      }
+    ]
+  },
+  "macos-factory-safety": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-tool-safety.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "macos-factory-post-edit": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/post-edit-check.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "macos-factory-stop-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/stop-gate.py",
+        "timeout": 15
+      }
+    ]
+  }
+}

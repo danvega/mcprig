@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+echo "[pre-commit] Running static hygiene & SwiftLint..."
+python3 scripts/check-hygiene.py "$ROOT"
+
+STAGED_SWIFT="$(git diff --cached --name-only --diff-filter=ACM | grep '\.swift$' || true)"
+if [ -n "$STAGED_SWIFT" ] && command -v swiftlint >/dev/null 2>&1 && [ -f .swiftlint.yml ]; then
+  echo "$STAGED_SWIFT" | xargs swiftlint lint --strict --config .swiftlint.yml
+fi

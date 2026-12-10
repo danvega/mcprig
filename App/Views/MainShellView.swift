@@ -1,0 +1,261 @@
+import SwitchboardCore
+import SwiftUI
+
+struct MainShellView: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        @Bindable var bindableState = appState
+
+        NavigationSplitView {
+            sidebar
+        } detail: {
+            VStack(spacing: 0) {
+                if let error = appState.errorMessage {
+                    errorBanner(error)
+                }
+                if let status = appState.statusMessage {
+                    statusBanner(status)
+                }
+                detailContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .searchable(
+            text: $bindableState.searchText,
+            placement: .toolbar,
+            prompt: appState.selectedSection.searchPrompt
+        )
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if appState.isLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Scanning MCP configurations")
+                }
+
+                Picker("Workspace", selection: Binding(
+                    get: { appState.workspaceMode },
+                    set: { next in Task { await appState.switchWorkspaceMode(next) } }
+                )) {
+                    ForEach(WorkspaceMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 210)
+                .help("Switch between safe Demo Workspace and scanning your real Mac (⇧⌘M)")
+                .accessibilityLabel("Workspace Mode")
+                .accessibilityIdentifier("toolbar.workspaceMode")
+
+                Button {
+                    Task { await appState.rescanManually() }
+                } label: {
+                    Label("Rescan", systemImage: "arrow.clockwise")
+                }
+                .disabled(appState.isLoading)
+                .help("Rescan all MCP client configs (⌘R)")
+                .accessibilityLabel("Rescan MCP Configs")
+                .accessibilityIdentifier("toolbar.rescan")
+            }
+        }
+        .sheet(item: Binding(
+            get: { appState.pendingProfilePreview },
+            set: { appState.pendingProfilePreview = $0 }
+        )) { preview in
+            ProfileDiffSheet(preview: preview)
+                .environment(appState)
+        }
+        .sheet(item: Binding(
+            get: { appState.pendingSecretMigration },
+            set: { appState.pendingSecretMigration = $0 }
+        )) { preview in
+            SecretMigrationPreviewSheet(preview: preview)
+                .environment(appState)
+        }
+    }
+
+    private var sidebar: some View {
+        @Bindable var bindableState = appState
+
+        return List(selection: $bindableState.selectedSection) {
+            Section("Control Center") {
+                sidebarRow(.overview)
+                sidebarRow(
+                    .servers,
+                    badge: appState.allServers.count,
+                    badgeWarning: !appState.malformedClients.isEmpty
+                )
+                sidebarRow(.profiles, badge: appState.profiles.count)
+            }
+
+            Section("Security & Diagnostics") {
+                sidebarRow(
+                    .secrets,
+                    badge: appState.exposedSecrets.count,
+                    badgeWarning: !appState.exposedSecrets.isEmpty
+                )
+                sidebarRow(.traffic, badge: appState.trafficEvents.count)
+                sidebarRow(.backups, badge: appState.backups.count)
+            }
+
+            if !appState.discoveredClients.isEmpty {
+                Section("Discovered Clients") {
+                    ForEach(appState.discoveredClients) { snap in
+                        Button {
+                            appState.selectedClientFilter = snap.client
+                            appState.selectedSection = .servers
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: snap.client.sfSymbol)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 16)
+                                Text(snap.client.displayName)
+                                    .lineLimit(1)
+                                Spacer()
+                                if snap.parseError != nil {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .foregroundStyle(.red)
+                                        .help("Malformed JSON: \(snap.parseError ?? "")")
+                                        .accessibilityLabel("Malformed config file")
+                                } else {
+                                    Text("\(snap.activeServerCount)/\(snap.servers.count)")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            snap.parseError != nil
+                                ? "\(snap.client.displayName), config syntax error"
+                                : "\(snap.client.displayName), \(snap.activeServerCount) of \(snap.servers.count) active"
+                        )
+                        .accessibilityIdentifier("sidebar.client.\(snap.client.rawValue)")
+                    }
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .navigationSplitViewColumnWidth(min: 210, ideal: 235, max: 280)
+        .safeAreaInset(edge: .bottom) {
+            sidebarFooter
+        }
+    }
+
+    private func sidebarRow(_ section: SidebarSection, badge: Int = 0, badgeWarning: Bool = false) -> some View {
+        NavigationLink(value: section) {
+            HStack {
+                Label(section.title, systemImage: section.sfSymbol)
+                Spacer()
+                if badge > 0 || badgeWarning {
+                    Text(badge > 0 ? "\(badge)" : "!")
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(
+                            badgeWarning ? Color.orange.opacity(0.22) : Color.secondary.opacity(0.16),
+                            in: Capsule()
+                        )
+                        .foregroundStyle(badgeWarning ? Color.orange : Color.secondary)
+                }
+            }
+        }
+        .accessibilityLabel(
+            badgeWarning
+                ? "\(section.title), \(badge > 0 ? "\(badge), " : "")attention needed"
+                : (badge > 0 ? "\(section.title), \(badge)" : section.title)
+        )
+        .accessibilityIdentifier("sidebar.\(section.rawValue)")
+    }
+
+    private var sidebarFooter: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Divider()
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(appState.workspaceMode == .demo ? Color.blue : Color.green)
+                    .frame(width: 8, height: 8)
+                Text(appState.workspaceMode.displayName)
+                    .font(.caption.weight(.semibold))
+                Spacer()
+                if appState.workspaceMode == .demo {
+                    Button("Scan Mac") {
+                        Task { await appState.switchWorkspaceMode(.liveMac) }
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier("sidebar.scanMyMac")
+                }
+            }
+            Text(appState.workspaceMode.subtitle)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
+        switch appState.selectedSection {
+        case .overview:
+            OverviewView()
+        case .servers:
+            ClientsAndServersView()
+        case .profiles:
+            ProfilesView()
+        case .secrets:
+            SecretsVaultView()
+        case .traffic:
+            TrafficInspectorView()
+        case .backups:
+            BackupsView()
+        }
+    }
+
+    private func errorBanner(_ message: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+                .accessibilityHidden(true)
+            Text(message)
+                .font(.callout)
+                .lineLimit(3)
+                .textSelection(.enabled)
+            Spacer()
+            Button("Copy") {
+                appState.copyTransient(message, label: "error message")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .accessibilityLabel("Copy error message")
+
+            Button("Dismiss") {
+                appState.dismissError()
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .accessibilityLabel("Dismiss error")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.red.opacity(0.12))
+    }
+
+    private func statusBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text(message)
+                .font(.callout)
+            Spacer()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(Color.green.opacity(0.10))
+    }
+}
