@@ -60,13 +60,18 @@ public final class InspectorState {
     // Discovered capabilities & logs
     public var tools: [InspectorTool] = []
     public var resources: [InspectorResource] = []
+    public var resourceTemplates: [InspectorResourceTemplate] = []
     public var prompts: [InspectorPrompt] = []
     public var wireEntries: [InspectorWireEntry] = []
+    public var callHistory: [InspectorCallHistoryItem] = []
+    public var pingLatencyMs: Double?
+    public var logLevel: String = "info"
 
     // Active tab & selections
     public var selectedTab: InspectorTab = .tools
     public var selectedToolName: String?
     public var selectedResourceURI: String?
+    public var customResourceURI: String = ""
     public var selectedPromptName: String?
 
     // Form & execution state
@@ -74,12 +79,15 @@ public final class InspectorState {
     public var toolFormValues: [String: String] = [:]
     public var rawArgumentsJSON: String = "{}"
     public var promptArguments: [String: String] = [:]
+    public var customRPCMethod: String = "ping"
+    public var customRPCParamsJSON: String = "{}"
     public var lastToolResult: InspectorExecutionResult?
     public var lastResourceResult: InspectorExecutionResult?
     public var lastPromptResult: InspectorExecutionResult?
+    public var lastCustomRPCResult: InspectorExecutionResult?
     public var executionError: String?
 
-    private let session = MCPInspectorSession()
+    let session = MCPInspectorSession()
     private var targetStore: InspectorTargetStore?
     private var wirePollTask: Task<Void, Never>?
 
@@ -87,11 +95,11 @@ public final class InspectorState {
         let initial = InspectorTarget(
             name: "Local WIP Server",
             transport: .stdio,
-            command: "npx",
-            args: ["-y", "@modelcontextprotocol/server-everything"]
+            command: "",
+            args: []
         )
         self.activeTarget = initial
-        self.argumentsLine = InspectorTarget.formatArgumentLine(initial.args)
+        self.argumentsLine = ""
     }
 
     public var selectedTool: InspectorTool? {
@@ -183,11 +191,15 @@ public final class InspectorState {
             serverInfo = outcome.serverInfo
             tools = outcome.tools
             resources = outcome.resources
+            resourceTemplates = outcome.resourceTemplates
             prompts = outcome.prompts
             wireEntries = outcome.wireEntries
+            callHistory = []
+            pingLatencyMs = nil
             lastToolResult = nil
             lastResourceResult = nil
             lastPromptResult = nil
+            lastCustomRPCResult = nil
 
             if let firstTool = tools.first {
                 selectTool(firstTool)
@@ -218,7 +230,9 @@ public final class InspectorState {
         serverInfo = nil
         tools = []
         resources = []
+        resourceTemplates = []
         prompts = []
+        pingLatencyMs = nil
         selectedToolName = nil
         selectedResourceURI = nil
         selectedPromptName = nil
@@ -301,7 +315,18 @@ public final class InspectorState {
             case .rawJSON:
                 argsJSON = rawArgumentsJSON
             }
-            lastToolResult = try await session.callTool(name: tool.name, argumentsJSON: argsJSON)
+            let result = try await session.callTool(name: tool.name, argumentsJSON: argsJSON)
+            lastToolResult = result
+            callHistory.insert(
+                InspectorCallHistoryItem(
+                    toolName: tool.name,
+                    argumentsJSON: argsJSON,
+                    latencyMs: result.latencyMs,
+                    succeeded: result.succeeded
+                ),
+                at: 0
+            )
+            if callHistory.count > 20 { callHistory.removeLast() }
             wireEntries = await session.currentWireEntries()
         } catch {
             executionError = error.localizedDescription

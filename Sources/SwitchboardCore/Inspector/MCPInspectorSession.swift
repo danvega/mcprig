@@ -8,6 +8,7 @@ public actor MCPInspectorSession {
         public let serverInfo: InspectorServerInfo
         public let tools: [InspectorTool]
         public let resources: [InspectorResource]
+        public let resourceTemplates: [InspectorResourceTemplate]
         public let prompts: [InspectorPrompt]
         public let wireEntries: [InspectorWireEntry]
     }
@@ -24,9 +25,14 @@ public actor MCPInspectorSession {
 
     private var mode: Mode = .disconnected
     private var nextRequestID: Int = 1
-    private var redactor = SecretRedactor()
+    var redactor = SecretRedactor()
     private var wireLog: [InspectorWireEntry] = []
     private let httpExecutor: MCPHTTPClientTransport.HTTPExecutor?
+
+    var isDemoMode: Bool {
+        if case .demo = mode { return true }
+        return false
+    }
 
     public init() {
         self.httpExecutor = nil
@@ -50,6 +56,7 @@ public actor MCPInspectorSession {
     }
 
     public func disconnect() {
+        guard isConnected else { return }
         if case .stdio(let transport) = mode {
             transport.close()
         }
@@ -95,6 +102,7 @@ public actor MCPInspectorSession {
             let info = parseServerInfo(from: initResult, latencyMs: latency)
             let tools = info.capabilities.tools ? (try? await listTools()) ?? [] : []
             let resources = info.capabilities.resources ? (try? await listResources()) ?? [] : []
+            let templates = info.capabilities.resources ? (try? await listResourceTemplates()) ?? [] : []
             let prompts = info.capabilities.prompts ? (try? await listPrompts()) ?? [] : []
 
             Self.logger.info(
@@ -104,6 +112,7 @@ public actor MCPInspectorSession {
                 serverInfo: info,
                 tools: tools,
                 resources: resources,
+                resourceTemplates: templates,
                 prompts: prompts,
                 wireEntries: wireLog
             )
@@ -213,6 +222,7 @@ extension MCPInspectorSession {
             serverInfo: info,
             tools: InspectorDemoSimulator.tools(),
             resources: InspectorDemoSimulator.resources(),
+            resourceTemplates: InspectorDemoSimulator.resourceTemplates(),
             prompts: InspectorDemoSimulator.prompts(),
             wireEntries: wireLog
         )
@@ -310,7 +320,7 @@ extension MCPInspectorSession {
         }
     }
 
-    private func sendRPC(method: String, params: [String: Any]) async throws -> [String: Any] {
+    func sendRPC(method: String, params: [String: Any]) async throws -> [String: Any] {
         let idNum = nextRequestID
         nextRequestID += 1
         let idStr = String(idNum)
@@ -381,7 +391,7 @@ extension MCPInspectorSession {
         )
     }
 
-    private func makeExecutionResult(from result: [String: Any], startTime: Date) -> InspectorExecutionResult {
+    func makeExecutionResult(from result: [String: Any], startTime: Date) -> InspectorExecutionResult {
         let latencyMs = Date().timeIntervalSince(startTime) * 1_000.0
         let isError = (result["isError"] as? Bool) ?? false
         let blocks = InspectorSchemaParser.decodeContentBlocks(from: result, redactor: redactor)
@@ -413,7 +423,7 @@ extension MCPInspectorSession {
         appendWire(direction: .received, method: method, summary: method ?? "Server notification", payload: frame)
     }
 
-    private func appendWire(direction: InspectorWireEntry.Direction, method: String?, summary: String, payload: String) {
+    func appendWire(direction: InspectorWireEntry.Direction, method: String?, summary: String, payload: String) {
         wireLog.append(InspectorWireEntry(direction: direction, method: method, summary: summary, payload: payload))
         if wireLog.count > Self.maxWireEntries {
             wireLog.removeFirst(wireLog.count - Self.maxWireEntries)

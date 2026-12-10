@@ -58,7 +58,7 @@ struct SwitchboardApp: App {
                 }
                 .keyboardShortcut("r", modifiers: .command)
 
-                Button("Open MCP Inspector") {
+                Button("Open Server Lab") {
                     appState.selectedSection = .inspector
                 }
                 .keyboardShortcut("i", modifiers: [.command, .shift])

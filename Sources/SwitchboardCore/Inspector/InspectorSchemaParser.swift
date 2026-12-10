@@ -161,6 +161,26 @@ public enum InspectorSchemaParser {
         }
     }
 
+    /// Decodes MCP `resources/templates/list` response into `InspectorResourceTemplate` values.
+    public static func decodeResourceTemplates(
+        from result: [String: Any],
+        redactor: SecretRedactor
+    ) -> [InspectorResourceTemplate] {
+        let raw = (result["resourceTemplates"] as? [[String: Any]]) ?? []
+        return raw.compactMap { dict -> InspectorResourceTemplate? in
+            guard let tmpl = dict["uriTemplate"] as? String else { return nil }
+            let name = redactor.redact((dict["name"] as? String) ?? tmpl)
+            let desc = redactor.redact((dict["description"] as? String) ?? "")
+            let mime = dict["mimeType"] as? String
+            return InspectorResourceTemplate(
+                uriTemplate: redactor.redact(tmpl),
+                name: name,
+                description: desc,
+                mimeType: mime
+            )
+        }
+    }
+
     /// Decodes MCP `prompts/list` response into `InspectorPrompt` values.
     public static func decodePrompts(from result: [String: Any], redactor: SecretRedactor) -> [InspectorPrompt] {
         let raw = (result["prompts"] as? [[String: Any]]) ?? []

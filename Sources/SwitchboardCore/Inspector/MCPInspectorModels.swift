@@ -277,6 +277,21 @@ public struct InspectorResource: Identifiable, Equatable, Sendable {
     }
 }
 
+public struct InspectorResourceTemplate: Identifiable, Equatable, Sendable {
+    public var id: String { uriTemplate }
+    public let uriTemplate: String
+    public let name: String
+    public let description: String
+    public let mimeType: String?
+
+    public init(uriTemplate: String, name: String, description: String = "", mimeType: String? = nil) {
+        self.uriTemplate = uriTemplate
+        self.name = name
+        self.description = description
+        self.mimeType = mimeType
+    }
+}
+
 public struct InspectorPromptArgument: Identifiable, Equatable, Sendable {
     public var id: String { name }
     public let name: String

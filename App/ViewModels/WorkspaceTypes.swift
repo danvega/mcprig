@@ -15,7 +15,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Overview"
         case .servers: "Clients & Servers"
-        case .inspector: "MCP Inspector"
+        case .inspector: "Server Lab"
         case .profiles: "Profiles"
         case .secrets: "Secrets Vault"
         case .traffic: "Live Traffic"

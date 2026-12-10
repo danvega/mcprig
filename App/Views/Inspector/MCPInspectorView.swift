@@ -25,7 +25,7 @@ struct MCPInspectorView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("MCP Inspector")
+        .navigationTitle("Server Lab")
         .sheet(isPresented: $bindableInspector.showingTargetConfigSheet) {
             InspectorTargetConfigSheet()
                 .environment(appState)
@@ -231,6 +231,32 @@ struct MCPInspectorView: View {
                 Text("\(Int(info.connectLatencyMs.rounded())) ms")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
+
+                Button {
+                    Task { await inspector.pingServer() }
+                } label: {
+                    Label(
+                        inspector.pingLatencyMs.map { "Ping \(Int($0.rounded()))ms" } ?? "Ping",
+                        systemImage: "waveform.path.ecg"
+                    )
+                }
+                .controlSize(.small)
+                .help("Send native MCP ping request")
+
+                if info.capabilities.logging {
+                    Picker("Log", selection: Binding(
+                        get: { inspector.logLevel },
+                        set: { next in Task { await inspector.updateLogLevel(next) } }
+                    )) {
+                        ForEach(["debug", "info", "warning", "error"], id: \.self) { lvl in
+                            Text(lvl).tag(lvl)
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .frame(width: 82)
+                    .help("Set MCP server logging level (logging/setLevel)")
+                }
             }
 
             Spacer()
@@ -305,57 +331,117 @@ private extension MCPInspectorView {
 
     var disconnectedEmptyState: some View {
         let inspector = appState.inspector
-        return VStack(spacing: 18) {
-            Spacer()
-            Image(systemName: "wrench.and.screwdriver.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-            VStack(spacing: 6) {
-                Text("Test Any Local or WIP MCP Server")
-                    .font(.title3.weight(.semibold))
-                Text(
-                    appState.workspaceMode == .demo
-                        ? "Demo Workspace runs an interactive simulated MCP server. " +
-                          "Switch to Live Mac (⇧⌘M) to launch real local processes or HTTP endpoints."
-                        : "Enter a local command (e.g., java -jar, npx, python3, ./my-mcp) " +
-                          "or HTTP URL above and click Connect — no client config required."
-                )
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 520)
-            }
-
-            HStack(spacing: 12) {
-                Button {
-                    Task { await appState.connectInspector() }
-                } label: {
-                    Label(
-                        appState.workspaceMode == .demo ? "Launch Demo MCP Session" : "Connect to Server",
-                        systemImage: "play.fill"
+        let hasMeaningfulLogs = inspector.wireEntries.contains { $0.direction != .system }
+        return ScrollView {
+            VStack(spacing: 20) {
+                VStack(spacing: 8) {
+                    Image(systemName: "wrench.and.screwdriver.fill")
+                        .font(.system(size: 36))
+                        .foregroundStyle(Color.accentColor)
+                    Text("Switchboard Native Server Lab")
+                        .font(.title3.weight(.semibold))
+                    Text(
+                        "Built-in Swift MCP protocol client — test work-in-progress stdio and Streamable HTTP/SSE " +
+                        "servers directly inside Switchboard with zero external npm inspector or browser tabs."
                     )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 560)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .padding(.top, 16)
 
-                Button {
-                    inspector.startNewBlankTarget(transport: .http)
-                } label: {
-                    Label("Test Localhost HTTP", systemImage: "globe")
-                }
-                .controlSize(.large)
-            }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    starterCard(
+                        title: "Local HTTP / SSE",
+                        subtitle: "http://localhost:8080/mcp (Spring AI, Boot, FastMCP)",
+                        symbol: "globe",
+                        tint: .blue
+                    ) {
+                        inspector.applyStarter(.localHTTP, bundledProxyPath: appState.bundledProxyBinaryPath)
+                    }
 
-            if !inspector.wireEntries.isEmpty {
-                GroupBox("Last Session Output / Stderr") {
-                    InspectorConsoleView()
-                        .frame(height: 180)
+                    starterCard(
+                        title: "Java / JAR (stdio)",
+                        subtitle: "java -jar target/my-mcp-server.jar",
+                        symbol: "cup.and.saucer.fill",
+                        tint: .orange
+                    ) {
+                        inspector.applyStarter(.javaJar, bundledProxyPath: appState.bundledProxyBinaryPath)
+                    }
+
+                    starterCard(
+                        title: "Test Switchboard Built-in MCP",
+                        subtitle: "Connect live to Switchboard's own native Swift MCP server",
+                        symbol: "bolt.shield.fill",
+                        tint: .green
+                    ) {
+                        inspector.applyStarter(.switchboardBuiltIn, bundledProxyPath: appState.bundledProxyBinaryPath)
+                        Task {
+                            await inspector.connect(secretStore: appState.secretStore, simulatedDemo: false)
+                        }
+                    }
+
+                    starterCard(
+                        title: appState.workspaceMode == .demo ? "Launch Demo Simulation" : "Local Script / Binary",
+                        subtitle: appState.workspaceMode == .demo
+                            ? "Try interactive tools, resources, prompts & wire log in-memory"
+                            : "Enter any local executable path, uvx, python3, or node command",
+                        symbol: appState.workspaceMode == .demo ? "sparkles" : "terminal",
+                        tint: .indigo
+                    ) {
+                        if appState.workspaceMode == .demo {
+                            Task { await appState.connectInspector() }
+                        } else {
+                            inspector.applyStarter(.localBinary, bundledProxyPath: appState.bundledProxyBinaryPath)
+                        }
+                    }
                 }
-                .frame(maxWidth: 720)
-                .padding(.top, 8)
+                .frame(maxWidth: 680)
+
+                if hasMeaningfulLogs {
+                    GroupBox("Last Session Wire Log / Stderr") {
+                        InspectorConsoleView()
+                            .frame(height: 180)
+                    }
+                    .frame(maxWidth: 680)
+                }
             }
-            Spacer()
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
-        .padding(24)
+    }
+
+    func starterCard(
+        title: String,
+        subtitle: String,
+        symbol: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.title3)
+                    .foregroundStyle(tint)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.quaternary, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 }

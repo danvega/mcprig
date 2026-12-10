@@ -82,6 +82,9 @@ struct InspectorToolRunnerView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         toolHeader(tool: tool, bindable: $bindableInspector)
+                        if !inspector.callHistory.isEmpty {
+                            recentCallsBar
+                        }
                         argumentsSection(tool: tool, bindable: $bindableInspector)
 
                         if let execError = inspector.executionError {
@@ -110,6 +113,38 @@ struct InspectorToolRunnerView: View {
                     systemImage: "hammer",
                     description: Text("Choose a tool from the left list to inspect its schema and run it.")
                 )
+            }
+        }
+    }
+
+    private var recentCallsBar: some View {
+        let inspector = appState.inspector
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                Text("Re-run:")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(inspector.callHistory.prefix(6)) { item in
+                    Button {
+                        Task { await inspector.rerunHistoryItem(item) }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(item.succeeded ? Color.green : Color.red)
+                                .frame(width: 6, height: 6)
+                            Text(item.toolName)
+                                .font(.caption2.monospaced())
+                            Text("\(Int(item.latencyMs.rounded()))ms")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.quaternary.opacity(0.6), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(inspector.isExecuting)
+                }
             }
         }
     }

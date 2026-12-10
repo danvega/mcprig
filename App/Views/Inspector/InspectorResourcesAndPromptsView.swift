@@ -55,6 +55,10 @@ struct InspectorResourcesView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    customURIReaderBar
+                    if !inspector.resourceTemplates.isEmpty {
+                        resourceTemplatesSection
+                    }
                     if let res = inspector.selectedResource {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
@@ -79,17 +83,58 @@ struct InspectorResourcesView: View {
                         if let result = inspector.lastResourceResult {
                             InspectorResultView(title: "Resource Content", result: result, showRawJSON: $showRawJSON)
                         }
+                    } else if let result = inspector.lastResourceResult {
+                        InspectorResultView(title: "Resource Content", result: result, showRawJSON: $showRawJSON)
                     } else {
                         ContentUnavailableView(
                             "Select a Resource",
                             systemImage: "doc.text",
-                            description: Text("Click any resource on the left to execute resources/read.")
+                            description: Text("Click any resource or enter a URI above to run resources/read.")
                         )
                     }
                 }
                 .padding(20)
             }
             .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var customURIReaderBar: some View {
+        @Bindable var bindable = appState.inspector
+        return HStack(spacing: 8) {
+            TextField("Read any resource URI (e.g., demo://episodes/spring-ai)", text: $bindable.customResourceURI)
+                .textFieldStyle(.roundedBorder)
+                .font(.callout.monospaced())
+            Button("Read URI") {
+                Task { await appState.inspector.readCustomResourceURI() }
+            }
+            .disabled(
+                appState.inspector.isExecuting ||
+                appState.inspector.customResourceURI.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            )
+        }
+    }
+
+    private var resourceTemplatesSection: some View {
+        GroupBox("Resource Templates (\(appState.inspector.resourceTemplates.count))") {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(appState.inspector.resourceTemplates) { tmpl in
+                    Button {
+                        appState.inspector.customResourceURI = tmpl.uriTemplate
+                    } label: {
+                        HStack {
+                            Text(tmpl.name).font(.caption.weight(.medium))
+                            Text(tmpl.uriTemplate)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text("Fill URI").font(.caption2).foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(4)
         }
     }
 }
@@ -224,7 +269,33 @@ struct InspectorConsoleView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        @Bindable var bindable = appState.inspector
+        return VStack(spacing: 0) {
+            if appState.inspector.isConnected {
+                HStack(spacing: 8) {
+                    Text("Raw RPC:")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("method (e.g., ping, tools/list)", text: $bindable.customRPCMethod)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption.monospaced())
+                        .frame(width: 190)
+                    TextField("params JSON (e.g., {})", text: $bindable.customRPCParamsJSON)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption.monospaced())
+                    Button("Send") {
+                        Task { await appState.inspector.runCustomRPC() }
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(appState.inspector.isExecuting)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(.background)
+                Divider()
+            }
+
             HStack(spacing: 10) {
                 Text("Protocol Wire Log & Process Stderr (Redacted)")
                     .font(.caption.weight(.semibold))

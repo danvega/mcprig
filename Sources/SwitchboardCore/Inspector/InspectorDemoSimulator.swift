@@ -93,6 +93,17 @@ enum InspectorDemoSimulator {
         ]
     }
 
+    static func resourceTemplates() -> [InspectorResourceTemplate] {
+        [
+            InspectorResourceTemplate(
+                uriTemplate: "demo://episodes/{slug}",
+                name: "Episode Notes by Slug",
+                description: "Fetch show notes for a specific episode slug.",
+                mimeType: "text/markdown"
+            ),
+        ]
+    }
+
     static func prompts() -> [InspectorPrompt] {
         [
             InspectorPrompt(
