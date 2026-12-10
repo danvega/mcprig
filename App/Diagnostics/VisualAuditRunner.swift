@@ -79,6 +79,7 @@ enum VisualAuditRunner {
         state.showingLaunchSplash = false
         state.hideDemoWorkspace = false
         await state.switchWorkspaceMode(.demo)
+        state.statusMessage = nil
         state.runningProcesses = [
             RunningMCPProcess(
                 pid: 4102,

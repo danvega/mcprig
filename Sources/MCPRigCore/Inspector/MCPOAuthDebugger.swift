@@ -314,9 +314,7 @@ extension MCPOAuthDebugger {
         let encoded = params
             .sorted { $0.key < $1.key }
             .map { key, value in
-                let kEnc = key.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? key
-                let vEnc = value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
-                return "\(kEnc)=\(vEnc)"
+                "\(Self.formURLEncode(key))=\(Self.formURLEncode(value))"
             }
             .joined(separator: "&")
         req.httpBody = Data(encoded.utf8)
@@ -344,6 +342,14 @@ extension MCPOAuthDebugger {
             detailsJSON: #"{"token_type":"\#(tokens.tokenType)","scope":"\#(tokens.scope ?? "")","access_token":"[REDACTED]"}"#
         )
         return (tokens, step)
+    }
+
+    private static let formAllowedCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    private static func formURLEncode(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: formAllowedCharacters) ?? value
     }
 
     private static func wellKnownURL(for baseURL: URL, suffix: String) -> URL? {
