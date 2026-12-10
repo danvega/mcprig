@@ -283,11 +283,11 @@ struct TrafficInspectorView: View {
                         .font(.caption)
                         .foregroundStyle(.green)
                     if event.direction == .request && event.method == "tools/call" {
-                        Button("Replay in Server Lab") {
+                        Button("Replay in Playground") {
                             appState.replayTrafficEventInServerLab(event)
                         }
                         .controlSize(.small)
-                        .help("Load this captured tool call directly into Server Lab to tweak and re-run")
+                        .help("Load this captured tool call directly into Playground to tweak and re-run")
                     }
                     Button("Copy JSON") {
                         appState.copyTransient(prettyJSON(event.redactedPayload), label: "redacted JSON")

@@ -93,7 +93,7 @@ public actor MCPInspectorSession {
             let initParams: [String: Any] = [
                 "protocolVersion": "2024-11-05",
                 "capabilities": ["elicitation": ["form": [String: Any](), "url": [String: Any]()]],
-                "clientInfo": ["name": "MCP Rig Server Lab", "version": "1.0.0"],
+                "clientInfo": ["name": "MCP Rig Playground", "version": "1.0.0"],
             ]
             let initResponse = try await sendRawRPCObject(method: "initialize", params: initParams)
             if let statelessVersion = Self.detectStatelessProtocolVersion(from: initResponse) {

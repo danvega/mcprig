@@ -21,7 +21,7 @@ struct AboutView: View {
             }
 
             Text(
-                "Wire up, test in Server Lab, secure in macOS Keychain, and inspect every Model Context Protocol " +
+                "Wire up, test in Playground, secure in macOS Keychain, and inspect every Model Context Protocol " +
                 "server across every AI client on your Mac."
             )
             .font(.callout)

@@ -13,7 +13,7 @@ struct ServerLabEmptyStateView: View {
                     Image(systemName: "wrench.and.screwdriver.fill")
                         .font(.system(size: 36))
                         .foregroundStyle(Color.accentColor)
-                    Text("MCP Rig Native Server Lab")
+                    Text("MCP Rig Native Playground")
                         .font(.title3.weight(.semibold))
                     Text(
                         "Built-in Swift MCP protocol client — test work-in-progress stdio and Streamable HTTP/SSE " +
@@ -27,7 +27,7 @@ struct ServerLabEmptyStateView: View {
                 .padding(.top, 16)
 
                 if !inspector.savedTargets.isEmpty {
-                    SavedLabTargetsSection(title: "Saved & Recent Lab Servers", maxItems: 10)
+                    SavedLabTargetsSection(title: "Saved & Recent Playground Servers", maxItems: 10)
                         .frame(maxWidth: 700)
                 }
 

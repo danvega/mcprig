@@ -144,7 +144,7 @@ enum VisualAuditRunner {
                 section: .overview, state: state, size: mainSize, darkMode: true
             ),
             makeMainSpec("Clients & Servers", "02-clients-servers.png", section: .servers, state: state, size: mainSize),
-            makeMainSpec("Server Lab (Empty)", "03-server-lab-empty.png", section: .inspector, state: state, size: mainSize),
+            makeMainSpec("Playground (Empty)", "03-server-lab-empty.png", section: .inspector, state: state, size: mainSize),
             makeMainSpec("Profiles", "05-profiles.png", section: .profiles, state: state, size: mainSize),
             makeMainSpec("Secrets Vault", "06-secrets-vault.png", section: .secrets, state: state, size: mainSize),
             makeMainSpec("Live Traffic", "07-live-traffic.png", section: .traffic, state: state, size: mainSize),
@@ -197,7 +197,7 @@ enum VisualAuditRunner {
                 view: InspectorTargetConfigSheet().environment(state)
             ),
             makeSheetSpec(
-                "Sheet: Save Lab Server", "19-sheet-save-target.png", width: 440, height: 220,
+                "Sheet: Save Playground Server", "19-sheet-save-target.png", width: 440, height: 220,
                 view: SaveLabTargetSheet(existing: nil).environment(state)
             ),
             makeSheetSpec(

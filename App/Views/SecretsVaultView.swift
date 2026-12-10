@@ -135,10 +135,28 @@ struct SecretsVaultView: View {
                     .controlSize(.small)
                     .accessibilityIdentifier("secrets.migrate.\(finding.id)")
                 } else {
-                    Text("Manual Rotate")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .help("Automatic Keychain injection applies to stdio environment variables.")
+                    HStack(spacing: 6) {
+                        Button("Edit Server") {
+                            appState.selectedClientFilter = finding.client
+                            if let server = appState.allServers.first(where: {
+                                $0.client == finding.client && $0.name == finding.serverName
+                            }) {
+                                appState.selectedServerID = server.id
+                                appState.editingServer = server
+                            }
+                            appState.selectedSection = .servers
+                        }
+                        .controlSize(.small)
+                        .help("Open this server to rotate the secret or switch to an env-var placeholder")
+
+                        Button("View Config") {
+                            if let snap = appState.snapshots.first(where: { $0.client == finding.client }) {
+                                appState.inspectingClientSnapshot = snap
+                            }
+                        }
+                        .controlSize(.small)
+                        .help("Inspect the raw \(finding.client.displayName) config file where this secret lives")
+                    }
                 }
             } else {
                 Text("Secured")

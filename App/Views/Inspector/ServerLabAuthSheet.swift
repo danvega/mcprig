@@ -2,7 +2,7 @@ import AppKit
 import MCPRigCore
 import SwiftUI
 
-/// Native Auth & Visual OAuth 2.1 / PKCE (S256) / RFC 9728 / RFC 8414 / JWT Claims Debugger for Server Lab.
+/// Native Auth & Visual OAuth 2.1 / PKCE (S256) / RFC 9728 / RFC 8414 / JWT Claims Debugger for Playground.
 struct ServerLabAuthSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -30,7 +30,7 @@ struct ServerLabAuthSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Server Lab Authentication & OAuth 2.1 Debugger")
+                    Text("Playground Authentication & OAuth 2.1 Debugger")
                         .font(.title3.weight(.semibold))
                     Text("Configure headers, trace RFC 9728 / PKCE handshakes, and inspect JWT audience claims.")
                         .font(.caption)
@@ -300,7 +300,7 @@ private extension ServerLabAuthSheet {
 
     func runGuidedDiscoveryOnly() async {
         guard let mcpURL = URL(string: appState.inspector.activeTarget.url) else {
-            oauthError = "Enter a valid HTTP/HTTPS MCP URL in Server Lab first."
+            oauthError = "Enter a valid HTTP/HTTPS MCP URL in Playground first."
             return
         }
         isRunningOAuth = true
@@ -323,7 +323,7 @@ private extension ServerLabAuthSheet {
 
     func runQuickOAuthPKCE() async {
         guard let mcpURL = URL(string: appState.inspector.activeTarget.url) else {
-            oauthError = "Enter a valid HTTP/HTTPS MCP URL in Server Lab first."
+            oauthError = "Enter a valid HTTP/HTTPS MCP URL in Playground first."
             return
         }
         isRunningOAuth = true

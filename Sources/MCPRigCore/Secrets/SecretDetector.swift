@@ -169,7 +169,7 @@ public enum SecretDetector {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        if KeychainReference.isReference(trimmed) {
+        if KeychainReference.isReference(trimmed) || isPrefixedKeychainReference(trimmed) {
             return SecretFinding(
                 client: client,
                 serverName: serverName,
@@ -238,10 +238,41 @@ public enum SecretDetector {
         return "\(value.prefix(4))••••\(value.suffix(4))"
     }
 
+    private static func isPrefixedKeychainReference(_ value: String) -> Bool {
+        let stripped = stripAuthScheme(value)
+        return KeychainReference.isReference(stripped)
+    }
+
+    private static func stripAuthScheme(_ value: String) -> String {
+        let lower = value.lowercased()
+        if lower.hasPrefix("bearer ") {
+            return String(value.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if lower.hasPrefix("basic ") {
+            return String(value.dropFirst(6)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return value
+    }
+
     private static func isPlaceholder(_ value: String) -> Bool {
-        (value.hasPrefix("${") && value.hasSuffix("}")) ||
-        (value.hasPrefix("<") && value.hasSuffix(">")) ||
-        value.uppercased().hasPrefix("YOUR_")
+        let candidate = stripAuthScheme(value)
+        let upper = candidate.uppercased()
+        if (candidate.hasPrefix("${") && candidate.hasSuffix("}"))
+            || (candidate.hasPrefix("{{") && candidate.hasSuffix("}}"))
+            || (candidate.hasPrefix("<") && candidate.hasSuffix(">"))
+            || upper.hasPrefix("YOUR_")
+            || upper.hasPrefix("REPLACE_")
+            || upper == "CHANGEME" {
+            return true
+        }
+        // Shell-style `$ENV_VAR` reference (e.g. `$UIDOTSH_TOKEN` or `Bearer $API_TOKEN`)
+        if candidate.hasPrefix("$"), candidate.count >= 3 {
+            let body = candidate.dropFirst()
+            if body.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) {
+                return true
+            }
+        }
+        return false
     }
 }
 

@@ -329,4 +329,32 @@ struct MCPRigCoreTests {
         #expect(!rawStderr.contains(secretValue))
         #expect(rawStderr.contains("[REDACTED:KEYCHAIN]"))
     }
+
+    @Test("SecretDetector ignores env-var template placeholders even with Bearer prefix and recognizes prefixed Keychain refs")
+    func secretDetectorPlaceholderAndPrefixedKeychain() {
+        let server = MCPServerConfig(
+            name: "uidotsh",
+            client: .claudeCode,
+            transport: .http(
+                url: "https://ui.sh/mcp",
+                headers: [
+                    "Authorization": "Bearer ${UIDOTSH_TOKEN}",
+                    "X-Alt-Auth": "Bearer $ALT_API_KEY",
+                    "X-Keychain": "Bearer keychain://mcprig/uidotsh/TOKEN",
+                    "X-Real-Leak": "Bearer real_secret_token_abc1234567890",
+                ]
+            ),
+            env: [
+                "TEMPLATE_KEY": "{{MY_API_KEY}}",
+                "REAL_API_KEY": "sk-proj-fakekey12345678901234567890",
+            ]
+        )
+
+        let findings = SecretDetector.scan(server: server)
+        let exposed = findings.filter { !$0.isKeychainReference }
+        let secured = findings.filter { $0.isKeychainReference }
+
+        #expect(exposed.map(\.key).sorted() == ["REAL_API_KEY", "X-Real-Leak"])
+        #expect(secured.map(\.key) == ["X-Keychain"])
+    }
 }

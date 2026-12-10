@@ -67,7 +67,7 @@ struct MCPRigApp: App {
                 }
                 .keyboardShortcut("r", modifiers: .command)
 
-                Button("Open Server Lab") {
+                Button("Open Playground") {
                     appState.selectedSection = .inspector
                 }
                 .keyboardShortcut("i", modifiers: [.command, .shift])

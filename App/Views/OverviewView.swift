@@ -23,7 +23,7 @@ struct OverviewView: View {
                 }
                 if !appState.inspector.savedTargets.isEmpty {
                     SavedLabTargetsSection(
-                        title: "Server Lab — Saved & Recent",
+                        title: "Playground — Saved & Recent",
                         maxItems: 5,
                         showOpenLabLink: true
                     )
@@ -43,7 +43,7 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("MCP Rig")
                     .font(.title2.weight(.semibold))
-                Text("The native macOS workbench for your MCP servers — configs, Keychain vault, Server Lab, and live traffic.")
+                Text("The native macOS workbench for your MCP servers — configs, Keychain vault, Playground, and live traffic.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

@@ -89,19 +89,19 @@ struct InspectorTargetConfigSheet: View {
         .padding(20)
         .frame(width: 560, height: 480)
         .onAppear(perform: loadFromActiveTarget)
-        .alert("Remove Saved Lab Server?", isPresented: $confirmingDelete) {
+        .alert("Remove Saved Playground Server?", isPresented: $confirmingDelete) {
             Button("Remove", role: .destructive) {
                 let target = appState.inspector.activeTarget
                 Task {
                     await appState.inspector.deleteSavedTarget(id: target.id)
-                    appState.flashStatus("Removed '\(target.name)' from Server Lab")
+                    appState.flashStatus("Removed '\(target.name)' from Playground")
                 }
                 dismiss()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                "Remove '\(appState.inspector.activeTarget.name)' from Saved & Recent Lab Servers? " +
+                "Remove '\(appState.inspector.activeTarget.name)' from Saved & Recent Playground Servers? " +
                 "This won't affect any client configs."
             )
         }

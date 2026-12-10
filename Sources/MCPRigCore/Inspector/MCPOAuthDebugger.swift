@@ -158,7 +158,7 @@ public struct MCPOAuthDebugger: Sendable {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let body: [String: Any] = [
-            "client_name": "MCP Rig Server Lab",
+            "client_name": "MCP Rig Playground",
             "redirect_uris": [redirectURI],
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],

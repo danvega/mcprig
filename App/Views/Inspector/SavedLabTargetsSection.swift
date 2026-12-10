@@ -10,7 +10,7 @@ struct SavedLabTargetsSection: View {
 
     @State private var pendingDeletion: InspectorTarget?
 
-    init(title: String = "Saved & Recent Lab Servers", maxItems: Int = 8, showOpenLabLink: Bool = false) {
+    init(title: String = "Saved & Recent Playground Servers", maxItems: Int = 8, showOpenLabLink: Bool = false) {
         self.title = title
         self.maxItems = maxItems
         self.showOpenLabLink = showOpenLabLink
@@ -39,7 +39,7 @@ struct SavedLabTargetsSection: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 if showOpenLabLink {
-                    Button("Open Server Lab") {
+                    Button("Open Playground") {
                         appState.selectedSection = .inspector
                     }
                     .buttonStyle(.link)
@@ -47,7 +47,7 @@ struct SavedLabTargetsSection: View {
             }
 
             if visibleTargets.isEmpty {
-                Text("No saved Lab servers match '\(appState.searchText)'.")
+                Text("No saved Playground servers match '\(appState.searchText)'.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
@@ -63,7 +63,7 @@ struct SavedLabTargetsSection: View {
         .padding(16)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
         .alert(
-            "Remove Saved Lab Server?",
+            "Remove Saved Playground Server?",
             isPresented: Binding(
                 get: { pendingDeletion != nil },
                 set: { if !$0 { pendingDeletion = nil } }
@@ -73,7 +73,7 @@ struct SavedLabTargetsSection: View {
             Button("Remove", role: .destructive) {
                 Task {
                     await appState.inspector.deleteSavedTarget(id: target.id)
-                    appState.flashStatus("Removed '\(target.name)' from Server Lab")
+                    appState.flashStatus("Removed '\(target.name)' from Playground")
                 }
                 pendingDeletion = nil
             }
@@ -82,7 +82,7 @@ struct SavedLabTargetsSection: View {
             }
         } message: { target in
             let endpoint = target.summary.isEmpty ? "no endpoint configured" : target.summary
-            Text("Remove '\(target.name)' (\(endpoint)) from Saved & Recent Lab Servers? This won't affect any client configs.")
+            Text("Remove '\(target.name)' (\(endpoint)) from Saved & Recent Playground Servers? This won't affect any client configs.")
         }
     }
 }

@@ -212,7 +212,7 @@ extension AppState {
         }
     }
 
-    // MARK: - Live Traffic Replay into Server Lab
+    // MARK: - Live Traffic Replay into Playground
 
     public func replayTrafficEventInServerLab(_ event: TrafficEvent) {
         if let server = allServers.first(where: { $0.name == event.serverName }) {
@@ -229,6 +229,6 @@ extension AppState {
             inspector.rawArgumentsJSON = argsJSON
         }
         selectedSection = .inspector
-        flashStatus("Loaded '\(event.serverName)' call into Server Lab — click Connect to replay")
+        flashStatus("Loaded '\(event.serverName)' call into Playground — click Connect to replay")
     }
 }

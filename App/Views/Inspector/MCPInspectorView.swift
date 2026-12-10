@@ -25,7 +25,7 @@ struct MCPInspectorView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("Server Lab")
+        .navigationTitle("Playground")
         .sheet(isPresented: $bindableInspector.showingTargetConfigSheet) {
             InspectorTargetConfigSheet()
                 .environment(appState)
@@ -125,7 +125,7 @@ struct MCPInspectorView: View {
         } label: {
             Label("Save…", systemImage: "bookmark")
         }
-        .help("Save and name this server for 1-click reconnect from Overview and Server Lab")
+        .help("Save and name this server for 1-click reconnect from Overview and Playground")
         .accessibilityLabel("Save Target")
 
         Button {
@@ -201,7 +201,7 @@ struct MCPInspectorView: View {
             }
 
             if !inspector.savedTargets.isEmpty {
-                Section("Saved & Recent Lab Servers") {
+                Section("Saved & Recent Playground Servers") {
                     ForEach(inspector.savedTargets) { target in
                         Button {
                             inspector.loadTarget(target)

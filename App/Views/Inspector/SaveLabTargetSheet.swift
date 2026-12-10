@@ -39,12 +39,12 @@ struct SaveLabTargetSheet: View {
                     .font(.title2)
                     .foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isRenaming ? "Rename Lab Server" : "Save Lab Server")
+                    Text(isRenaming ? "Rename Playground Server" : "Save Playground Server")
                         .font(.headline)
                     Text(
                         isRenaming
-                            ? "Give this saved Server Lab target a memorable display name."
-                            : "Name this server for 1-click reconnect from Overview or Server Lab."
+                            ? "Give this saved Playground target a memorable display name."
+                            : "Name this server for 1-click reconnect from Overview or Playground."
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -116,10 +116,10 @@ struct SaveLabTargetSheet: View {
         Task {
             if let existing {
                 await appState.inspector.renameSavedTarget(id: existing.id, newName: clean)
-                appState.flashStatus("Renamed Lab server to '\(clean)'")
+                appState.flashStatus("Renamed Playground server to '\(clean)'")
             } else {
                 await appState.inspector.saveCurrentTarget(named: clean)
-                appState.flashStatus("Saved '\(clean)' to Server Lab")
+                appState.flashStatus("Saved '\(clean)' to Playground")
             }
             dismiss()
         }
