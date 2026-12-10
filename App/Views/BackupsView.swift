@@ -17,11 +17,14 @@ struct BackupsView: View {
     @State private var confirmingRestore: ConfigBackup?
 
     var body: some View {
-        HSplitView {
+        HorizontalSplitPane(
+            idealLeadingWidth: 400,
+            minLeadingWidth: 340,
+            minTrailingWidth: 440
+        ) {
             backupList
-                .frame(minWidth: 340, idealWidth: 400)
+        } trailing: {
             backupPreview
-                .frame(minWidth: 440, maxWidth: .infinity)
         }
         .navigationTitle("Backups & Rollback")
         .onChange(of: appState.backups, initial: true) { _, newList in

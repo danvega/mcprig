@@ -5,11 +5,14 @@ struct ClientsAndServersView: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        HSplitView {
+        HorizontalSplitPane(
+            idealLeadingWidth: 440,
+            minLeadingWidth: 360,
+            minTrailingWidth: 390
+        ) {
             serverListPane
-                .frame(minWidth: 360, idealWidth: 440)
+        } trailing: {
             serverInspectorPane
-                .frame(minWidth: 390, maxWidth: .infinity)
         }
         .navigationTitle("Clients & Servers")
     }

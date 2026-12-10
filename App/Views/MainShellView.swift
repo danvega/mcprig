@@ -12,11 +12,13 @@ struct MainShellView: View {
             sidebar
         } detail: {
             VStack(spacing: 0) {
+                Divider()
                 if let error = appState.errorMessage {
                     errorBanner(error)
                 }
                 detailContent
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
                     .overlay(alignment: .bottomTrailing) {
                         if let status = appState.statusMessage {
                             statusToast(status)
@@ -32,6 +34,7 @@ struct MainShellView: View {
             placement: .toolbar,
             prompt: appState.selectedSection.searchPrompt
         )
+        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
