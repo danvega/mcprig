@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct MCPRigApp: App {
     @State private var appState = AppState()
+    @State private var appUpdater = AppUpdater()
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -27,6 +28,11 @@ struct MCPRigApp: App {
                 Button("About MCP Rig") {
                     openWindow(id: "about")
                 }
+
+                Button("Check for Updates…") {
+                    appUpdater.checkForUpdates()
+                }
+                .disabled(!appUpdater.canTriggerCheck)
             }
 
             CommandGroup(replacing: .newItem) {
@@ -91,6 +97,7 @@ struct MCPRigApp: App {
         Window("About MCP Rig", id: "about") {
             AboutView()
                 .environment(appState)
+                .environment(appUpdater)
                 .preferredColorScheme(appState.appearanceMode.colorScheme)
         }
         .windowResizability(.contentSize)
@@ -117,6 +124,7 @@ struct MCPRigApp: App {
         Settings {
             SettingsView()
                 .environment(appState)
+                .environment(appUpdater)
                 .preferredColorScheme(appState.appearanceMode.colorScheme)
         }
     }

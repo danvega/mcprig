@@ -3,21 +3,20 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
-    @State private var licenseEmail = ""
-    @State private var licenseKey = ""
-    @State private var licenseError: String?
-    @State private var confirmingDeactivate = false
+    @Environment(AppUpdater.self) private var appUpdater
 
     var body: some View {
         TabView {
             generalTab
                 .tabItem { Label("General", systemImage: "gearshape") }
+            updatesTab
+                .tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
             proxyAndMCPTab
                 .tabItem { Label("Proxy & MCP", systemImage: "terminal") }
             securityTab
                 .tabItem { Label("Security", systemImage: "lock.shield") }
-            licenseTab
-                .tabItem { Label("License", systemImage: "checkmark.seal") }
+            openSourceTab
+                .tabItem { Label("Open Source", systemImage: "heart.text.square") }
         }
         .frame(width: 580, height: 390)
     }
@@ -68,6 +67,50 @@ struct SettingsView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var updatesTab: some View {
+        @Bindable var bindableUpdater = appUpdater
+
+        return Form {
+            Section("Software Updates (Sparkle)") {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(appUpdater.versionSummary)
+                            .font(.callout.weight(.medium))
+                        Label(
+                            appUpdater.readiness.statusTitle,
+                            systemImage: appUpdater.readiness.isReady ? "checkmark.circle.fill" : "info.circle"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(appUpdater.readiness.isReady ? .green : .secondary)
+                    }
+                    Spacer()
+                    Button("Check for Updates…") {
+                        appUpdater.checkForUpdates()
+                    }
+                    .disabled(!appUpdater.canTriggerCheck)
+                    .accessibilityIdentifier("settings.updates.checkNow")
+                }
+
+                Toggle("Automatically check for updates", isOn: $bindableUpdater.automaticallyChecksForUpdates)
+                    .disabled(!appUpdater.readiness.isReady)
+                    .accessibilityIdentifier("settings.updates.autoCheck")
+
+                Toggle("Automatically download updates", isOn: $bindableUpdater.automaticallyDownloadsUpdates)
+                    .disabled(!appUpdater.readiness.isReady || !appUpdater.automaticallyChecksForUpdates)
+                    .accessibilityIdentifier("settings.updates.autoDownload")
+
+                LabeledContent("Appcast Feed", value: appUpdater.feedURLDisplay)
+
+                if let note = appUpdater.readiness.explanation {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .formStyle(.grouped)
@@ -154,70 +197,50 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var licenseTab: some View {
+    private var openSourceTab: some View {
         Form {
-            Section("License Status") {
-                HStack {
-                    Image(systemName: appState.licenseStatus.isLicensed ? "checkmark.seal.fill" : "clock.badge.checkmark")
+            Section("Free & Open Source for Individuals") {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "checkmark.seal.fill")
                         .font(.title2)
-                        .foregroundStyle(appState.licenseStatus.isLicensed ? .green : .blue)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(appState.licenseStatus.badgeTitle)
+                        .foregroundStyle(.green)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("MCP Rig — Free for Individual Developers")
                             .font(.headline)
-                        Text("MCP Rig Indie License — one-time purchase, 100% local-first, zero cloud telemetry.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text(
+                            "Open source under the GNU AGPLv3. 100% local-first on your Mac with zero cloud " +
+                            "accounts and zero telemetry."
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
 
-                if case let .licensed(maskedKey, email, activatedAt) = appState.licenseStatus {
-                    LabeledContent("Licensed Email", value: email)
-                    LabeledContent("License Key", value: maskedKey)
-                    LabeledContent("Activated", value: activatedAt.formatted(date: .abbreviated, time: .omitted))
-                    Button("Deactivate on This Mac", role: .destructive) {
-                        confirmingDeactivate = true
+                LabeledContent("License", value: "GNU AGPLv3")
+                LabeledContent("Author", value: "Dan Vega")
+
+                HStack(spacing: 12) {
+                    if let repoURL = URL(string: "https://github.com/danvega/mcprig") {
+                        Link("View Source on GitHub", destination: repoURL)
+                            .accessibilityIdentifier("settings.opensource.github")
                     }
-                    .accessibilityIdentifier("settings.license.deactivate")
+                    if let siteURL = URL(string: "https://getmcprig.com") {
+                        Link("getmcprig.com", destination: siteURL)
+                            .accessibilityIdentifier("settings.opensource.website")
+                    }
                 }
+                .font(.callout)
             }
 
-            if !appState.licenseStatus.isLicensed {
-                Section("Activate Indie License") {
-                    TextField("Email Address", text: $licenseEmail)
-                        .accessibilityIdentifier("settings.license.email")
-                    TextField("License Key (SB1-XXXX-XXXX-XXXX-XXXX)", text: $licenseKey)
-                        .font(.callout.monospaced())
-                        .accessibilityIdentifier("settings.license.key")
-                    if let licenseError {
-                        Label(licenseError, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                    Button("Activate License") {
-                        Task {
-                            licenseError = nil
-                            let err = await appState.activateLicense(key: licenseKey, email: licenseEmail)
-                            if let err {
-                                licenseError = err
-                            } else {
-                                licenseKey = ""
-                            }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(licenseEmail.isEmpty || licenseKey.isEmpty)
-                    .accessibilityIdentifier("settings.license.activate")
-                }
+            Section("Teams & Enterprise") {
+                Text(
+                    "MCP Rig is free and open source for individual developers under AGPLv3. Need a commercial " +
+                    "license or rolling out across an engineering org? Visit getmcprig.com."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Deactivate License on This Mac?", isPresented: $confirmingDeactivate) {
-            Button("Deactivate", role: .destructive) {
-                Task { await appState.deactivateLicense() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You can re-activate your Indie License anytime on this or another Mac.")
-        }
     }
 }

@@ -67,7 +67,6 @@ public final class AppState {
         clientsAudited: 0,
         serversAudited: 0
     )
-    public var licenseStatus: LicenseStatus = .trial(daysRemaining: 14)
     /// Cached snapshot-only redactor for SwiftUI `body` rendering (never triggers Keychain IPC on redraw).
     public private(set) var displayRedactor = SecretRedactor()
 
@@ -96,7 +95,6 @@ public final class AppState {
     var trafficStore: TrafficStore
     var toolPolicyStore: ToolPolicyStore
     var secretStore: any SecretStore
-    let licenseManager: LicenseManager
     let prober = MCPServerProber(timeoutSeconds: 8.0)
     let processWatchdog = ProcessWatchdogService()
 
@@ -146,7 +144,6 @@ public final class AppState {
         self.trafficStore = TrafficStore(storageRoot: storage)
         self.toolPolicyStore = ToolPolicyStore(storageRoot: storage)
         self.secretStore = InMemorySecretStore()
-        self.licenseManager = LicenseManager(storageRoot: storage)
 
         if autoStart {
             applySystemAppearance()
@@ -376,7 +373,6 @@ extension AppState {
         let loadedBackups = await backupManager.listBackups()
         let loadedPolicies = await toolPolicyStore.loadDocument()
         let stamp = await trafficStore.fileStamp()
-        let loadedLicense = await licenseManager.currentStatus()
         guard workspaceGeneration == gen else { return }
 
         if resetWorkspaceUI {
@@ -391,7 +387,6 @@ extension AppState {
         trafficEvents = loadedTraffic
         backups = loadedBackups
         toolPolicies = loadedPolicies
-        licenseStatus = loadedLicense
         lastTrafficFileStamp = stamp
         doctorReport = MCPDoctorService().diagnose(
             snapshots: loadedSnapshots,

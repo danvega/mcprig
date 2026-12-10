@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AboutView: View {
     @Environment(AppState.self) private var appState
+    @Environment(AppUpdater.self) private var appUpdater
 
     var body: some View {
         VStack(spacing: 14) {
@@ -30,10 +31,24 @@ struct AboutView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 340)
 
-            if let siteURL = URL(string: "https://getmcprig.com") {
-                Link("getmcprig.com", destination: siteURL)
-                    .font(.callout.weight(.medium))
+            HStack(spacing: 16) {
+                if let siteURL = URL(string: "https://getmcprig.com") {
+                    Link("getmcprig.com", destination: siteURL)
+                }
+                if let repoURL = URL(string: "https://github.com/danvega/mcprig") {
+                    Link("GitHub (AGPLv3)", destination: repoURL)
+                }
             }
+            .font(.callout.weight(.medium))
+
+            Button {
+                appUpdater.checkForUpdates()
+            } label: {
+                Label("Check for Updates…", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .controlSize(.small)
+            .disabled(!appUpdater.canTriggerCheck)
+            .accessibilityIdentifier("about.checkForUpdates")
 
             Divider()
 
@@ -50,9 +65,11 @@ struct AboutView: View {
                 .accessibilityIdentifier("about.copyMCPConfig")
             }
 
-            Text("Copyright © 2026 Dan Vega. All rights reserved.")
+            Text("Free & Open Source for Individual Developers · GNU AGPLv3\nCopyright © 2026 Dan Vega")
                 .font(.caption2)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
         .frame(width: 400)

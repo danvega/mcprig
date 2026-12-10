@@ -1,45 +1,65 @@
 # MCP Rig
 
-> **The Proxyman / TablePlus of MCP.**  
-> One native macOS app to manage, secure in Keychain, profile-switch, sync across IDEs, and inspect every Model Context Protocol (MCP) server on your Mac.
+**The native macOS workbench for your Model Context Protocol (MCP) servers.**  
+**Free & open source for individual developers** under the [GNU AGPLv3](LICENSE).
+
+[Website (getmcprig.com)](https://getmcprig.com) · [Releases](https://github.com/danvega/mcprig/releases) · [Contributing](CONTRIBUTING.md)
 
 ---
 
-## Highlights
+## Why MCP Rig?
 
-* **7-Client Auto-Discovery & Lossless JSON5 Engine**: Claude Desktop, Claude Code, Cursor, Windsurf, VS Code (`servers`), Zed (`context_servers`), and Antigravity. Preserves unrelated keys, unrecognized server entries, dotfile symlinks, and `0600` file permissions.
-* **macOS Keychain Secrets Vault**: Scans env vars, HTTP headers, and CLI args for plaintext credentials; previews redacted unified diffs before migration; scrubs raw tokens from backups; injects secrets strictly in memory via `mcprig-proxy` (fail-closed if missing).
-* **Add, Edit & Cross-Client Sync (`⌘N` / `⌘E`)**: Add servers with direct Keychain secret entry (zero plaintext ever written to disk) and copy any server across other AI clients with automatic schema translation.
-* **Server Profiles & Context-Window Budget**: Switch profiles (*Spring & Java Dev*, *Creator & Content*, *Minimal*) from the main window or **Menu Bar Extra**, previewing exact context-window token savings and redacted unified diffs before writing.
-* **Live MCP Traffic Inspector & Server Prober**: Intercept stdio JSON-RPC 2.0 traffic with exact latency (ms), calibrated token accounting, line-buffered stderr redaction, `flock`-locked `0600` JSONL logs, and one-click redacted trace export.
-* **MCP Rig Doctor (`mcprig-proxy doctor`)**: Instant 0–100 MCP health grade (`A+`–`F`) diagnosing exposed secrets, malformed JSON, missing binaries, cross-client config drift, and context-window bloat.
-* **Command Palette (`⌘K`) & Quick Presets (`⌘N`)**: Fuzzy-jump to any server, profile, or action in milliseconds, or add popular MCP servers (GitHub, Postgres, Playwright, Stripe, Linear, DVaaS) in 1 click.
-* **Built-in MCP Rig Server (`mcprig-proxy mcp`)**: Let Claude Code or Claude Desktop query your MCP setup (`list_clients`, `audit_secrets`, `estimate_context_budget`, `list_profiles`, `get_recent_traffic`, `run_doctor`) directly over stdio.
-* **Safe Demo Workspace**: Launches safely in an isolated Demo Workspace until you toggle to **Live Mac Scan** (`⇧⌘M`).
+AI coding tools scatter raw GitHub, Stripe, database, and API tokens across plaintext JSON and TOML files in different corners of your Mac. **MCP Rig** gives you one native SwiftUI control center to:
+
+* **Lock Down Plaintext Secrets (macOS Keychain Secrets Vault):** Automatically scans environment variables, HTTP headers, and CLI args across all 11 AI clients, previews redacted unified diffs, migrates raw secrets into macOS Keychain (`keychain://mcprig/...`), scrubs backups, and injects credentials strictly in memory at launch via `mcprig-proxy`.
+* **Discover & Install MCP Servers:** Browse 26+ curated verified developer servers offline or search the live Official MCP Registry (`registry.modelcontextprotocol.io`). See which clients already have each server installed, test-drive any server in Playground first, or install into multiple clients at once with Keychain protection.
+* **Manage All 11 AI Clients:** Auto-discovers Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, Codex CLI, Gemini CLI, Zed, Raycast, OpenCode, and Antigravity — preserving unrelated keys, symlinks, comments, and `0600` permissions with atomic backups & 1-click rollback.
+* **Built-In Native MCP Playground:** Test local or remote MCP servers (`stdio` JAR/Node/Python/Docker/binaries and Streamable HTTP) without installing them into a client first. Includes an **OAuth 2.1 + PKCE (S256) Debugger** (RFC 9728 / RFC 8414 / RFC 7591 / JWT `aud` linter), **`stdout` Corruption Detector**, **0–100 Protocol & Schema Audit**, **Saved Tool Test Suites (`Run All`)**, **Reconnect Schema Diff**, and a redacted wire console.
+* **Server Profiles & Context-Window Budget:** Group servers into task-focused profiles (*Spring & Java Dev*, *Creator & Content*, *Minimal*) and switch from the app or macOS Menu Bar to reclaim tens of thousands of context tokens.
+* **Live Traffic, Rug-Pull Shield & Process Watchdog:** Inspect redacted JSON-RPC 2.0 calls with millisecond latency, detect SHA-256 tool schema changes, reap orphaned stdio processes, and run **MCP Rig Doctor (`mcprig-proxy doctor`)** for a 0–100 workstation health grade.
 
 ---
 
-## Quick Start
+## Free & Open Source for Individuals
 
-### Run the Built App
-```bash
-open .factory/derived-data/Build/Products/Release/MCP Rig.app
-```
+MCP Rig is **100% free and open source for individual developers** under the [GNU AGPLv3](LICENSE) — zero telemetry, zero cloud accounts, 100% local on your Mac (free to use at home and at work).
 
-### Build & Verify Everything (Personal Software Factory)
+Rolling MCP Rig out across an engineering organization or need a commercial license / enterprise support? Reach out at [getmcprig.com](https://getmcprig.com/#enterprise).
+
+---
+
+## Build & Run from Source
+
+Requires macOS 15+ (Apple Silicon), Xcode 16+ / Swift 6, `xcodegen`, and `swiftlint`.
+
 ```bash
+# Run all 6 verification gates (hygiene, SwiftLint, strict Swift 6 build, tests, evals, .app build)
 ./scripts/factory-gate.sh
+
+# Launch the built Release app
+open ".factory/derived-data/Build/Products/Release/MCP Rig.app"
 ```
 
 ### Package a macOS DMG
+
 ```bash
-# Local unsigned test DMG
+# Local DMG
 ./scripts/build-dmg.sh
 
 # Signed & notarized release DMG
 DEVELOPER_ID_APP="Developer ID Application: Your Name (TEAMID)" \
 NOTARY_PROFILE="mcprig-notary" \
 ./scripts/build-dmg.sh
+```
+
+---
+
+## Local Playground Auth Sandbox
+
+Want to test all 5 Playground auth modes (Bearer Token, API Key, Basic Auth, OAuth 2.1 + PKCE S256 with browser consent, Client Credentials M2M, and JWT `aud` mismatch warnings) without configuring external providers?
+
+```bash
+python3 scripts/auth-sandbox-server.py
 ```
 
 ---
@@ -57,7 +77,7 @@ mcprig-proxy audit --home "$HOME"
 mcprig-proxy doctor --home "$HOME"
 
 # 3. Probe any stdio MCP server directly (initialize -> tools/list + token estimate)
-mcprig-proxy probe --server clearing -- /Applications/Clearing.app/Contents/MacOS/clearing-mcp
+mcprig-proxy probe --server demo -- /path/to/my-mcp-server
 
 # 4. Run MCP Rig's built-in read-only MCP server over stdio
 mcprig-proxy mcp
@@ -65,22 +85,12 @@ mcprig-proxy mcp
 
 ---
 
-## Keyboard Shortcuts
-
-| Shortcut | Action |
-| :--- | :--- |
-| `⌘K` | Open Command Palette (jump to any server, profile, or action) |
-| `⌘1` – `⌘6` | Jump between Overview, Clients & Servers, Profiles, Secrets Vault, Live Traffic, and Backups |
-| `⌘N` | Add new MCP server |
-| `⌘E` | Edit selected MCP server |
-| `⌘R` | Rescan all MCP client configs |
-| `⇧⌘M` | Toggle Demo Workspace ↔ Live Mac Scan |
-| `⌘,` | Open Settings |
-
----
-
 ## Architecture
 
 * **`MCPRigCore`** — Pure Swift 6 library with zero `SwiftUI`/`AppKit` imports (enforced by static factory gate).
 * **`mcprig-proxy`** — Standalone Swift CLI binary handling stdio interception, Keychain secret injection, diagnostics, and MCP Rig's built-in MCP server.
-* **`MCP Rig.app`** — Thin native SwiftUI + `MenuBarExtra` macOS shell targeting macOS 15+ (`arm64`).
+* **`MCP Rig.app`** — Native SwiftUI + `MenuBarExtra` macOS app targeting macOS 15+ (`arm64`).
+
+## License
+
+GNU Affero General Public License v3.0 (AGPL-3.0) — Copyright © 2026 [Dan Vega](https://danvega.dev). See [LICENSE](LICENSE). Commercial licensing is available on request.

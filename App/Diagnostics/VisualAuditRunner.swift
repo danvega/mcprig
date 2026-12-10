@@ -216,18 +216,19 @@ enum VisualAuditRunner {
     }
 
     private static func buildWindowAndServerSheetSpecs(state: AppState) -> [Spec] {
+        let updater = AppUpdater()
         var list: [Spec] = [
             makeSheetSpec(
                 "Settings Window", "17-settings.png", width: 580, height: 390,
-                view: SettingsView().environment(state)
+                view: SettingsView().environment(state).environment(updater)
             ),
             makeSheetSpec(
                 "Settings Window (Dark)", "17b-settings-dark.png", width: 580, height: 390, darkMode: true,
-                view: SettingsView().environment(state)
+                view: SettingsView().environment(state).environment(updater)
             ),
             makeSheetSpec(
-                "About Window", "18-about.png", width: 440, height: 380,
-                view: AboutView().environment(state)
+                "About Window", "18-about.png", width: 440, height: 430,
+                view: AboutView().environment(state).environment(updater)
             ),
         ]
         if let firstServer = state.allServers.first {

@@ -56,7 +56,7 @@ fi
 
 PLIST="$APP_PATH/Contents/Info.plist"
 echo "[preflight] Auditing Info.plist at $PLIST..."
-for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion LSMinimumSystemVersion CFBundleExecutable; do
+for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion LSMinimumSystemVersion CFBundleExecutable SUFeedURL; do
   val="$(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST" 2>/dev/null || true)"
   if [ -z "$val" ]; then
     echo "[preflight] ERROR: Missing required Info.plist key: $key"
@@ -64,6 +64,12 @@ for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion LSMinim
   fi
   echo "  ✓ $key = $val"
 done
+
+if [ ! -d "$APP_PATH/Contents/Frameworks/Sparkle.framework" ]; then
+  echo "[preflight] ERROR: Sparkle.framework not embedded in $APP_PATH/Contents/Frameworks/"
+  exit 1
+fi
+echo "  ✓ Sparkle.framework embedded"
 
 BIN_NAME="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$PLIST")"
 BIN_PATH="$APP_PATH/Contents/MacOS/$BIN_NAME"

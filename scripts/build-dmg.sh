@@ -66,7 +66,21 @@ if [ ! -d "$APP_PATH" ]; then
 fi
 
 if [ -n "${DEVELOPER_ID_APP:-}" ]; then
-  echo ">>> Verifying Developer ID code signature..."
+  echo ">>> Signing embedded Sparkle helpers & verifying Developer ID code signature..."
+  SPARKLE_FW="$APP_PATH/Contents/Frameworks/Sparkle.framework/Versions/B"
+  if [ -d "$SPARKLE_FW" ]; then
+    for helper in \
+      "$SPARKLE_FW/XPCServices/Installer.xpc" \
+      "$SPARKLE_FW/XPCServices/Downloader.xpc" \
+      "$SPARKLE_FW/Autoupdate" \
+      "$SPARKLE_FW/Updater.app" \
+      "$APP_PATH/Contents/Frameworks/Sparkle.framework"; do
+      if [ -e "$helper" ]; then
+        codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime "$helper"
+      fi
+    done
+    codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime --entitlements App/MCPRig.entitlements "$APP_PATH"
+  fi
   codesign --verify --deep --strict --verbose=2 "$APP_PATH"
 fi
 

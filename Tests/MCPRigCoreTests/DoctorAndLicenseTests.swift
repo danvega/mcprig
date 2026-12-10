@@ -146,37 +146,6 @@ struct DoctorAndLicenseTests {
         }
     }
 
-    @Test("LicenseManager handles 14-day trial, format validation, 0600 masked activation, and deactivation")
-    func licenseLifecycle() async throws {
-        let root = try makeTempDir()
-        defer { try? FileManager.default.removeItem(at: root) }
-
-        let manager = LicenseManager(storageRoot: root, trialDurationDays: 14)
-        let startStatus = await manager.currentStatus()
-        #expect(startStatus == .trial(daysRemaining: 14))
-
-        // Invalid key format rejected
-        await #expect(throws: LicenseError.self) {
-            _ = try await manager.activate(key: "BAD-KEY", email: "dan@danvega.dev")
-        }
-
-        // Valid Indie License key activates cleanly and never stores raw key on disk
-        let rawKey = "SB1-ABCD-EFGH-2345-WXYZ"
-        let active = try await manager.activate(key: rawKey, email: "dan@danvega.dev")
-        #expect(active.isLicensed)
-
-        let licenseFile = root.appendingPathComponent("license.json")
-        let onDisk = try String(contentsOf: licenseFile, encoding: .utf8)
-        #expect(!onDisk.contains(rawKey))
-        #expect(onDisk.contains("SB1-••••-••••-••••-WXYZ"))
-        let attrs = try FileManager.default.attributesOfItem(atPath: licenseFile.path)
-        #expect((attrs[.posixPermissions] as? Int) == 0o600)
-
-        try await manager.deactivate()
-        let afterDeactivate = await manager.currentStatus()
-        #expect(!afterDeactivate.isLicensed)
-    }
-
     @Test("MCPRigMCPServer exposes run_doctor tool with health score and zero raw secret leaks")
     func builtInMCPServerDoctorTool() async throws {
         let root = try makeTempDir()

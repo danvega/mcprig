@@ -388,28 +388,6 @@ extension AppState {
         copyTransient(snippet, label: "MCP Rig built-in MCP server config")
     }
 
-    @discardableResult
-    public func activateLicense(key: String, email: String) async -> String? {
-        do {
-            licenseStatus = try await licenseManager.activate(key: key, email: email)
-            flashStatus("MCP Rig Pro License activated — thank you!")
-            return nil
-        } catch {
-            errorMessage = error.localizedDescription
-            return error.localizedDescription
-        }
-    }
-
-    public func deactivateLicense() async {
-        do {
-            try await licenseManager.deactivate()
-            licenseStatus = await licenseManager.currentStatus()
-            flashStatus("License deactivated on this Mac")
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
     // MARK: - MCP Inspector Coordination
 
     public func connectInspector(simulatedDemo: Bool = false) async {
