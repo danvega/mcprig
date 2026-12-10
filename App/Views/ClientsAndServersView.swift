@@ -273,9 +273,12 @@ struct ClientsAndServersView: View {
             let safeSummary = appState.makeCurrentSecretRedactor().redact(server.transport.summary)
             appState.copyTransient(safeSummary, label: "redacted server command")
         }
-        if let url = appState.snapshots.first(where: { $0.client == server.client })?.configURL {
+        if let snap = appState.snapshots.first(where: { $0.client == server.client }) {
+            Button("Inspect Client JSON…") {
+                appState.inspectingClientSnapshot = snap
+            }
             Button("Reveal Config in Finder") {
-                appState.revealInFinder(url)
+                appState.revealInFinder(snap.configURL)
             }
         }
     }

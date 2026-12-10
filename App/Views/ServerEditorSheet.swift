@@ -33,6 +33,10 @@ struct ServerEditorSheet: View {
             Text(existing == nil ? "Add MCP Server" : "Edit '\(existing?.name ?? "")'")
                 .font(.title3.weight(.semibold))
 
+            if existing == nil {
+                presetStrip
+            }
+
             Form {
                 TextField("Server Name (e.g., github, clearing)", text: $name)
                     .disabled(existing != nil)
@@ -94,8 +98,45 @@ struct ServerEditorSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 560, height: 540)
+        .frame(width: 560, height: existing == nil ? 610 : 540)
         .onAppear(perform: populateIfEditing)
+    }
+
+    private var presetStrip: some View {
+        let presets = MCPServerPresetCatalog.allPresets(proxyBinaryPath: appState.proxyBinaryPath)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("QUICK PRESETS")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(presets) { preset in
+                        Button(preset.displayName) {
+                            applyPreset(preset)
+                        }
+                        .controlSize(.small)
+                        .buttonStyle(.bordered)
+                        .help(preset.summary)
+                        .accessibilityIdentifier("serverEditor.preset.\(preset.id)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyPreset(_ preset: MCPServerPreset) {
+        name = preset.serverName
+        if preset.isHTTP {
+            transportChoice = .http
+            endpointURL = preset.endpointURL
+        } else {
+            transportChoice = .stdio
+            command = preset.command
+            argumentsText = preset.arguments.joined(separator: " ")
+        }
+        envRows = preset.recommendedKeychainEnvKeys.map { key in
+            EnvRowItem(key: key, value: "", storeInKeychain: !preset.isHTTP)
+        }
     }
 
     private var trimmedName: String {

@@ -18,6 +18,7 @@ struct OverviewView: View {
                 if !appState.exposedSecrets.isEmpty {
                     securityAlertBanner
                 }
+                DoctorHealthCard()
                 contextBudgetCard
                 quickProfilesCard
                 recentTrafficCard

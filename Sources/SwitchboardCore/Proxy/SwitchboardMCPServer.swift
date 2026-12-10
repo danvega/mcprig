@@ -144,6 +144,9 @@ public struct SwitchboardMCPServer: Sendable {
         case "get_recent_traffic":
             let limit = min(max((arguments["limit"] as? Int) ?? 20, 1), 100)
             payload = await buildTrafficReport(trafficStore: trafficStore, limit: limit)
+        case "run_doctor":
+            let budget = (arguments["contextWindow"] as? Int) ?? 200_000
+            payload = await buildDoctorReport(configStore: configStore, budget: budget)
         default:
             return encodeJSON([
                 "jsonrpc": "2.0",
@@ -247,6 +250,32 @@ public struct SwitchboardMCPServer: Sendable {
         ]
     }
 
+    private func buildDoctorReport(configStore: ConfigDocumentStore, budget: Int) async -> [String: Any] {
+        let snaps = await configStore.discoverAll()
+        let report = MCPDoctorService().diagnose(
+            snapshots: snaps,
+            secretStore: InMemorySecretStore(),
+            proxyBinaryPath: CommandLine.arguments.first ?? "/usr/local/bin/switchboard-proxy",
+            contextBudget: budget,
+            skipExecutableChecks: false,
+            skipKeychainVerification: true
+        )
+        return [
+            "score": report.score,
+            "grade": report.grade,
+            "criticalCount": report.criticalCount,
+            "warningCount": report.warningCount,
+            "findings": report.findings.map { item -> [String: Any] in
+                [
+                    "severity": item.severity.rawValue,
+                    "category": item.category,
+                    "title": item.title,
+                    "detail": item.detail,
+                ]
+            },
+        ]
+    }
+
     private static func toolDefinitions() -> [[String: Any]] {
         [
             [
@@ -286,6 +315,19 @@ public struct SwitchboardMCPServer: Sendable {
                         "limit": [
                             "type": "integer",
                             "description": "Maximum frames to return (1-100, default 20).",
+                        ],
+                    ],
+                ],
+            ],
+            [
+                "name": "run_doctor",
+                "description": "Run Switchboard Doctor across MCP clients for an A+ to F health score and drift/security checks.",
+                "inputSchema": [
+                    "type": "object",
+                    "properties": [
+                        "contextWindow": [
+                            "type": "integer",
+                            "description": "Target context window size (default 200000).",
                         ],
                     ],
                 ],

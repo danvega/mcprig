@@ -18,6 +18,8 @@ struct SwitchboardProxyCLI {
             await runAudit(args: Array(args.dropFirst()))
         case "probe":
             await runProbe(args: Array(args.dropFirst()))
+        case "doctor":
+            await runDoctor(args: Array(args.dropFirst()))
         case "mcp":
             await runBuiltInMCP(args: Array(args.dropFirst()))
         default:
@@ -230,6 +232,45 @@ struct SwitchboardProxyCLI {
         return KeychainSecretStore()
     }
 
+    private static func runDoctor(args: [String]) async {
+        var homeURL = FileManager.default.homeDirectoryForCurrentUser
+        var budget = 200_000
+        var idx = 0
+        while idx < args.count {
+            if args[idx] == "--home", idx + 1 < args.count {
+                homeURL = URL(fileURLWithPath: args[idx + 1])
+                idx += 2
+            } else if args[idx] == "--budget", idx + 1 < args.count, let parsed = Int(args[idx + 1]) {
+                budget = parsed
+                idx += 2
+            } else {
+                idx += 1
+            }
+        }
+
+        let registry = ClientConfigRegistry(homeDirectory: homeURL)
+        let backups = BackupManager(storageRoot: homeURL.appendingPathComponent(".switchboard", isDirectory: true))
+        let store = ConfigDocumentStore(registry: registry, backupManager: backups)
+        let snapshots = await store.discoverAll()
+        let doctor = MCPDoctorService()
+        let report = doctor.diagnose(
+            snapshots: snapshots,
+            secretStore: InMemorySecretStore(),
+            proxyBinaryPath: CommandLine.arguments.first ?? "/usr/local/bin/switchboard-proxy",
+            contextBudget: budget,
+            skipExecutableChecks: false,
+            skipKeychainVerification: true
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? encoder.encode(report), let json = String(data: data, encoding: .utf8) {
+            print(json)
+            Foundation.exit(0)
+        }
+        Foundation.exit(1)
+    }
+
     private static func runBuiltInMCP(args: [String]) async {
         var homeURL = FileManager.default.homeDirectoryForCurrentUser
         var idx = 0
@@ -253,6 +294,7 @@ struct SwitchboardProxyCLI {
         Usage:
           switchboard-proxy --server <name> [--trace-log <path>] -- <command> [args...]
           switchboard-proxy audit --home <directory>
+          switchboard-proxy doctor --home <directory> [--budget <tokens>]
           switchboard-proxy probe --server <name> -- <command> [args...]
           switchboard-proxy mcp [--home <directory>]
         """

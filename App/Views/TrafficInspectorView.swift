@@ -123,24 +123,50 @@ struct TrafficInspectorView: View {
         let countLabel = filtered.count == total
             ? "\(total) frames"
             : "\(filtered.count) of \(total) frames"
+        let topServers = summary.tokensByServer
+            .sorted { $0.value > $1.value }
+            .prefix(4)
 
-        return HStack(spacing: 14) {
-            Text(countLabel)
-            Text("•")
-            Text("\(TokenEstimator.formatCompact(summary.totalEstimatedTokens)) tok")
-            Text("•")
-            Text("avg \(String(format: "%.0f ms", summary.averageLatencyMs))")
-            if summary.errorCount > 0 {
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 14) {
+                Text(countLabel)
                 Text("•")
-                Text("\(summary.errorCount) errors")
-                    .foregroundStyle(.red)
+                Text("\(TokenEstimator.formatCompact(summary.totalEstimatedTokens)) tok")
+                Text("•")
+                Text("avg \(String(format: "%.0f ms", summary.averageLatencyMs))")
+                if summary.errorCount > 0 {
+                    Text("•")
+                    Text("\(summary.errorCount) errors")
+                        .foregroundStyle(.red)
+                }
+                Spacer()
             }
-            Spacer()
+            if !topServers.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Text("Top token traffic:")
+                            .foregroundStyle(.tertiary)
+                        ForEach(Array(topServers), id: \.key) { item in
+                            Button {
+                                appState.trafficServerFilter = item.key
+                            } label: {
+                                Text("\(item.key) \(TokenEstimator.formatCompact(item.value))")
+                                    .font(.caption2.monospaced())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.accentColor.opacity(0.14), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .help("Filter traffic to \(item.key)")
+                        }
+                    }
+                }
+            }
         }
         .font(.caption.monospacedDigit())
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
-        .padding(.vertical, 5)
+        .padding(.vertical, 6)
         .background(.quaternary.opacity(0.25))
     }
 

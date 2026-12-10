@@ -164,10 +164,52 @@ public struct MCPHTTPForwarder: Sendable {
     }
 
     private static func defaultURLSessionTransport(_ request: URLRequest) async throws -> TransportReply {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let delegate = SafeRedirectDelegate(originalHost: request.url?.host, originalScheme: request.url?.scheme)
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await session.data(for: request)
         let http = response as? HTTPURLResponse
         let status = http?.statusCode ?? 200
         let contentType = http?.value(forHTTPHeaderField: "Content-Type") ?? "application/json"
         return TransportReply(data: data, statusCode: status, contentType: contentType)
+    }
+
+    /// Blocks `https -> http` downgrade redirects and strips sensitive auth headers on cross-host redirects.
+    public final class SafeRedirectDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+        public let originalHost: String?
+        public let originalScheme: String?
+        private static let sensitiveHeaders = ["Authorization", "X-API-Key", "Cookie", "Proxy-Authorization"]
+
+        public init(originalHost: String?, originalScheme: String?) {
+            self.originalHost = originalHost?.lowercased()
+            self.originalScheme = originalScheme?.lowercased()
+        }
+
+        public func sanitizedRedirectRequest(for proposed: URLRequest) -> URLRequest? {
+            guard let nextURL = proposed.url else { return nil }
+            let nextScheme = nextURL.scheme?.lowercased()
+            // Never allow HTTPS -> HTTP downgrade redirects.
+            if originalScheme == "https" && nextScheme != "https" {
+                return nil
+            }
+            var mutable = proposed
+            let nextHost = nextURL.host?.lowercased()
+            if nextHost != originalHost {
+                for header in Self.sensitiveHeaders {
+                    mutable.setValue(nil, forHTTPHeaderField: header)
+                }
+            }
+            return mutable
+        }
+
+        public func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            completionHandler(sanitizedRedirectRequest(for: request))
+        }
     }
 }

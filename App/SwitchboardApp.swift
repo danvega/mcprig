@@ -37,6 +37,13 @@ struct SwitchboardApp: App {
             }
 
             CommandMenu("Navigate") {
+                Button("Command Palette…") {
+                    appState.showingCommandPalette = true
+                }
+                .keyboardShortcut("k", modifiers: .command)
+
+                Divider()
+
                 ForEach(Array(SidebarSection.allCases.enumerated()), id: \.element.id) { idx, section in
                     Button(section.title) {
                         appState.selectedSection = section

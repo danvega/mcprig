@@ -106,6 +106,14 @@ public final class AppState {
     public var backups: [ConfigBackup] = []
     public var probeResults: [String: ServerProbeResult] = [:]
     public var probingServerIDs: Set<String> = []
+    public var doctorReport = DoctorReport(
+        score: 100,
+        grade: "A+",
+        findings: [],
+        clientsAudited: 0,
+        serversAudited: 0
+    )
+    public var licenseStatus: LicenseStatus = .trial(daysRemaining: 14)
     /// Cached snapshot-only redactor for SwiftUI `body` rendering (never triggers Keychain IPC on redraw).
     public private(set) var displayRedactor = SecretRedactor()
 
@@ -113,8 +121,10 @@ public final class AppState {
     public var pendingProfilePreview: ProfileSwitchPreview?
     public var pendingSecretMigration: SecretMigrationPreview?
     public var showingNewServerSheet: Bool = false
+    public var showingCommandPalette: Bool = false
     public var editingServer: MCPServerConfig?
     public var copyingServer: MCPServerConfig?
+    public var inspectingClientSnapshot: MCPClientSnapshot?
     public var statusMessage: String?
     public var errorMessage: String?
     public var isLoading: Bool = false
@@ -125,6 +135,7 @@ public final class AppState {
     var profileManager: ProfileManager
     var trafficStore: TrafficStore
     var secretStore: any SecretStore
+    let licenseManager: LicenseManager
     let prober = MCPServerProber(timeoutSeconds: 8.0)
 
     private struct StoredTasks {
@@ -162,6 +173,7 @@ public final class AppState {
         self.profileManager = ProfileManager(storageRoot: storage, configStore: store)
         self.trafficStore = TrafficStore(storageRoot: storage)
         self.secretStore = InMemorySecretStore()
+        self.licenseManager = LicenseManager(storageRoot: storage)
 
         if autoStart {
             let task = Task { [weak self] in
@@ -339,6 +351,7 @@ public final class AppState {
         let loadedTraffic = await trafficStore.loadEvents(limit: 500)
         let loadedBackups = await backupManager.listBackups()
         let stamp = await trafficStore.fileStamp()
+        let loadedLicense = await licenseManager.currentStatus()
         guard workspaceGeneration == gen else { return }
 
         snapshots = loadedSnapshots
@@ -349,7 +362,16 @@ public final class AppState {
         profiles = loadedProfiles
         trafficEvents = loadedTraffic
         backups = loadedBackups
+        licenseStatus = loadedLicense
         lastTrafficFileStamp = stamp
+        doctorReport = MCPDoctorService().diagnose(
+            snapshots: loadedSnapshots,
+            secretStore: secretStore,
+            proxyBinaryPath: proxyBinaryPath,
+            contextBudget: contextBudget.rawValue,
+            skipExecutableChecks: workspaceMode == .demo,
+            skipKeychainVerification: workspaceMode == .liveMac
+        )
 
         // Revalidate selections so stale IDs from previous workspaces or deletions never linger.
         if let currentID = selectedServerID, !allServers.contains(where: { $0.id == currentID }) {

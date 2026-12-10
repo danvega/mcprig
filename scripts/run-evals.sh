@@ -209,5 +209,16 @@ audit_text = mcp_lines[2]["result"]["content"][0]["text"]
 assert "exposedPlaintextCount" in audit_text, "Eval 5 audit_secrets output"
 assert "ghp_evalFakeToken1234567890123456789012" not in audit_text, "Eval 5 built-in MCP must never leak raw secrets"
 print("  ✓ Eval 5 PASSED: Built-in Switchboard MCP server (initialize + tools/list + zero-leak audit)")
-print("[evals] ALL 5 BEHAVIORAL EVALS PASSED.")
+
+# ------------------------------------------------------------------
+# Eval 6: Switchboard Doctor CLI (`switchboard-proxy doctor --home`)
+# ------------------------------------------------------------------
+doc_res = subprocess.run([proxy_bin, "doctor", "--home", home], capture_output=True, text=True, check=True)
+doc = json.loads(doc_res.stdout)
+assert 0 <= doc["score"] <= 100, "Eval 6 valid health score range"
+assert doc["grade"] in ("A+", "A", "B", "C", "D", "F"), "Eval 6 valid letter grade"
+assert doc["clientsAudited"] == 4, "Eval 6 audited all 4 clients"
+assert any(f["id"] == "secrets::exposed" for f in doc["findings"]), "Eval 6 detected exposed secrets"
+print("  ✓ Eval 6 PASSED: Switchboard Doctor CLI health score & diagnostics verified")
+print("[evals] ALL 6 BEHAVIORAL EVALS PASSED.")
 PY

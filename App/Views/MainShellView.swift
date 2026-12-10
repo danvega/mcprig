@@ -49,6 +49,15 @@ struct MainShellView: View {
                 .accessibilityIdentifier("toolbar.workspaceMode")
 
                 Button {
+                    appState.showingCommandPalette = true
+                } label: {
+                    Label("Commands", systemImage: "command")
+                }
+                .help("Open Command Palette (⌘K)")
+                .accessibilityLabel("Open Command Palette")
+                .accessibilityIdentifier("toolbar.commandPalette")
+
+                Button {
                     appState.selectedSection = .servers
                     appState.showingNewServerSheet = true
                 } label: {
@@ -93,6 +102,14 @@ struct MainShellView: View {
         }
         .sheet(item: $bindableState.copyingServer) { server in
             CopyServerSheet(source: server)
+                .environment(appState)
+        }
+        .sheet(isPresented: $bindableState.showingCommandPalette) {
+            CommandPaletteSheet()
+                .environment(appState)
+        }
+        .sheet(item: $bindableState.inspectingClientSnapshot) { snap in
+            ClientConfigJSONSheet(snapshot: snap)
                 .environment(appState)
         }
     }

@@ -3,11 +3,25 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
+    @State private var licenseEmail = ""
+    @State private var licenseKey = ""
+    @State private var licenseError: String?
+    @State private var confirmingDeactivate = false
 
     var body: some View {
+        TabView {
+            generalTab
+                .tabItem { Label("General", systemImage: "gearshape") }
+            licenseTab
+                .tabItem { Label("License", systemImage: "checkmark.seal") }
+        }
+        .frame(width: 580, height: 480)
+    }
+
+    private var generalTab: some View {
         @Bindable var bindableState = appState
 
-        Form {
+        return Form {
             Section("Workspace") {
                 Picker("Active Mode", selection: Binding(
                     get: { appState.workspaceMode },
@@ -65,7 +79,7 @@ struct SettingsView: View {
             Section("Built-in Switchboard MCP Server") {
                 Text(
                     "Connect Claude Code, Claude Desktop, or Cursor directly to Switchboard (`switchboard-proxy mcp`) " +
-                    "to query client health, masked secret audits, and context token budgets from any agent."
+                    "to query client health, Doctor score, masked secret audits, and context token budgets."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -85,6 +99,72 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 560, height: 470)
+    }
+
+    private var licenseTab: some View {
+        Form {
+            Section("License Status") {
+                HStack {
+                    Image(systemName: appState.licenseStatus.isLicensed ? "checkmark.seal.fill" : "clock.badge.checkmark")
+                        .font(.title2)
+                        .foregroundStyle(appState.licenseStatus.isLicensed ? .green : .blue)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(appState.licenseStatus.badgeTitle)
+                            .font(.headline)
+                        Text("Switchboard Indie License — one-time purchase, 100% local-first, zero cloud telemetry.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if case let .licensed(maskedKey, email, activatedAt) = appState.licenseStatus {
+                    LabeledContent("Licensed Email", value: email)
+                    LabeledContent("License Key", value: maskedKey)
+                    LabeledContent("Activated", value: activatedAt.formatted(date: .abbreviated, time: .omitted))
+                    Button("Deactivate on This Mac", role: .destructive) {
+                        confirmingDeactivate = true
+                    }
+                    .accessibilityIdentifier("settings.license.deactivate")
+                }
+            }
+
+            if !appState.licenseStatus.isLicensed {
+                Section("Activate Indie License") {
+                    TextField("Email Address", text: $licenseEmail)
+                        .accessibilityIdentifier("settings.license.email")
+                    TextField("License Key (SB1-XXXX-XXXX-XXXX-XXXX)", text: $licenseKey)
+                        .font(.callout.monospaced())
+                        .accessibilityIdentifier("settings.license.key")
+                    if let licenseError {
+                        Label(licenseError, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+                    Button("Activate License") {
+                        Task {
+                            licenseError = nil
+                            let err = await appState.activateLicense(key: licenseKey, email: licenseEmail)
+                            if let err {
+                                licenseError = err
+                            } else {
+                                licenseKey = ""
+                            }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(licenseEmail.isEmpty || licenseKey.isEmpty)
+                    .accessibilityIdentifier("settings.license.activate")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Deactivate License on This Mac?", isPresented: $confirmingDeactivate) {
+            Button("Deactivate", role: .destructive) {
+                Task { await appState.deactivateLicense() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You can re-activate your Indie License anytime on this or another Mac.")
+        }
     }
 }
