@@ -354,6 +354,7 @@ public struct InspectorExecutionResult: Equatable, Sendable {
     public let blocks: [InspectorContentBlock]
     public let rawJSON: String
     public let errorMessage: String?
+    public let elicitation: InspectorElicitationPrompt?
 
     public init(
         succeeded: Bool,
@@ -362,7 +363,8 @@ public struct InspectorExecutionResult: Equatable, Sendable {
         estimatedTokens: Int = 0,
         blocks: [InspectorContentBlock] = [],
         rawJSON: String = "",
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        elicitation: InspectorElicitationPrompt? = nil
     ) {
         self.succeeded = succeeded
         self.isError = isError
@@ -371,6 +373,7 @@ public struct InspectorExecutionResult: Equatable, Sendable {
         self.blocks = blocks
         self.rawJSON = rawJSON
         self.errorMessage = errorMessage
+        self.elicitation = elicitation
     }
 }
 

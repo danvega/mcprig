@@ -9,6 +9,10 @@ public enum MCPClientKind: String, CaseIterable, Codable, Sendable, Identifiable
     case vsCode
     case zed
     case antigravity
+    case codex
+    case geminiCLI
+    case openCode
+    case raycast
 
     public var id: String { rawValue }
 
@@ -21,6 +25,10 @@ public enum MCPClientKind: String, CaseIterable, Codable, Sendable, Identifiable
         case .vsCode: "VS Code"
         case .zed: "Zed"
         case .antigravity: "Antigravity"
+        case .codex: "Codex CLI"
+        case .geminiCLI: "Gemini CLI"
+        case .openCode: "OpenCode"
+        case .raycast: "Raycast"
         }
     }
 
@@ -33,14 +41,20 @@ public enum MCPClientKind: String, CaseIterable, Codable, Sendable, Identifiable
         case .vsCode: "chevron.left.forwardslash.chevron.right"
         case .zed: "bolt.horizontal"
         case .antigravity: "atom"
+        case .codex: "command.square"
+        case .geminiCLI: "sparkles"
+        case .openCode: "curlybraces.square"
+        case .raycast: "magnifyingglass.circle"
         }
     }
 
-    /// Top-level JSON key containing server definitions for this client.
+    /// Top-level JSON/TOML key containing server definitions for this client.
     public var jsonServersKey: String {
         switch self {
         case .vsCode: "servers"
         case .zed: "context_servers"
+        case .codex: "mcp_servers"
+        case .openCode: "mcp"
         default: "mcpServers"
         }
     }
@@ -55,12 +69,21 @@ public enum MCPClientKind: String, CaseIterable, Codable, Sendable, Identifiable
         case .vsCode: "Library/Application Support/Code/User/mcp.json"
         case .zed: ".config/zed/settings.json"
         case .antigravity: ".gemini/antigravity/mcp_config.json"
+        case .codex: ".codex/config.toml"
+        case .geminiCLI: ".gemini/settings.json"
+        case .openCode: ".config/opencode/opencode.json"
+        case .raycast: ".config/raycast/mcp-config.json"
         }
     }
 
     /// Zed nests command path/args/env inside a `command` dictionary.
     public var usesNestedCommandObject: Bool {
         self == .zed
+    }
+
+    /// OpenAI Codex CLI stores MCP servers in TOML (`~/.codex/config.toml`).
+    public var usesTOML: Bool {
+        self == .codex
     }
 }
 

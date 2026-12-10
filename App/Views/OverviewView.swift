@@ -12,6 +12,9 @@ struct OverviewView: View {
                     OnboardingQuickStartCard()
                 }
                 kpiGrid
+                if !appState.quarantinedAlerts.isEmpty {
+                    quarantineBanner
+                }
                 if !appState.malformedClients.isEmpty {
                     malformedConfigBanner
                 }
@@ -128,7 +131,37 @@ struct OverviewView: View {
         .accessibilityLabel("\(title): \(value), \(subtitle)")
     }
 
-    private var malformedConfigBanner: some View {
+    private var quarantineBanner: some View {
+        let count = appState.quarantinedAlerts.count
+        return HStack(spacing: 12) {
+            Image(systemName: "shield.slash.fill")
+                .font(.title3)
+                .foregroundStyle(.red)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Rug-Pull Shield quarantined \(count) mutated tool\(count == 1 ? "" : "s")")
+                    .font(.callout.weight(.semibold))
+                Text("Tool descriptions or schemas changed after SHA-256 pinning. Review diffs before approving.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let first = appState.quarantinedAlerts.first {
+                Button("Review Diff") {
+                    appState.inspectingQuarantineAlert = first
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .controlSize(.small)
+            }
+        }
+        .padding(14)
+        .background(Color.red.opacity(0.11), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.red.opacity(0.35), lineWidth: 1))
+    }
+}
+
+private extension OverviewView {
+    var malformedConfigBanner: some View {
         let names = appState.malformedClients.map(\.client.displayName).joined(separator: ", ")
         return HStack(spacing: 12) {
             Image(systemName: "exclamationmark.octagon.fill")
@@ -159,7 +192,7 @@ struct OverviewView: View {
         )
     }
 
-    private var securityAlertBanner: some View {
+    var securityAlertBanner: some View {
         let count = appState.exposedSecrets.count
         let noun = count == 1 ? "plaintext secret" : "plaintext secrets"
         let migratableCount = appState.migratableExposedSecrets.count
@@ -199,7 +232,7 @@ struct OverviewView: View {
         )
     }
 
-    private var contextBudgetCard: some View {
+    var contextBudgetCard: some View {
         let query = appState.searchText.lowercased()
         let topServers = appState.deduplicatedTopServers.filter {
             query.isEmpty || $0.name.lowercased().contains(query)
@@ -261,7 +294,7 @@ struct OverviewView: View {
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    private var quickProfilesCard: some View {
+    var quickProfilesCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Server Profiles", systemImage: "square.stack.3d.up")
@@ -312,7 +345,7 @@ struct OverviewView: View {
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    private var recentTrafficCard: some View {
+    var recentTrafficCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Recent MCP Traffic", systemImage: "waveform.path.ecg")

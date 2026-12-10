@@ -282,6 +282,13 @@ struct TrafficInspectorView: View {
                     Label("Secrets Redacted", systemImage: "lock.shield")
                         .font(.caption)
                         .foregroundStyle(.green)
+                    if event.direction == .request && event.method == "tools/call" {
+                        Button("Replay in Server Lab") {
+                            appState.replayTrafficEventInServerLab(event)
+                        }
+                        .controlSize(.small)
+                        .help("Load this captured tool call directly into Server Lab to tweak and re-run")
+                    }
                     Button("Copy JSON") {
                         appState.copyTransient(prettyJSON(event.redactedPayload), label: "redacted JSON")
                     }

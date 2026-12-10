@@ -92,7 +92,7 @@ public actor MCPInspectorSession {
         do {
             let initParams: [String: Any] = [
                 "protocolVersion": "2024-11-05",
-                "capabilities": [String: Any](),
+                "capabilities": ["elicitation": ["form": [String: Any](), "url": [String: Any]()]],
                 "clientInfo": ["name": "Switchboard Server Lab", "version": "1.0.0"],
             ]
             let initResponse = try await sendRawRPCObject(method: "initialize", params: initParams)
@@ -144,7 +144,11 @@ public actor MCPInspectorSession {
         return InspectorSchemaParser.decodePrompts(from: result, redactor: redactor)
     }
 
-    public func callTool(name: String, argumentsJSON: String) async throws -> InspectorExecutionResult {
+    public func callTool(
+        name: String,
+        argumentsJSON: String,
+        inputResponsesJSON: String? = nil
+    ) async throws -> InspectorExecutionResult {
         let trimmed = argumentsJSON.trimmingCharacters(in: .whitespacesAndNewlines)
         let argsObject: [String: Any]
         if trimmed.isEmpty {
@@ -157,6 +161,14 @@ public actor MCPInspectorSession {
             argsObject = parsed
         }
 
+        var params: [String: Any] = ["name": name, "arguments": argsObject]
+        if let respJSON = inputResponsesJSON?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !respJSON.isEmpty,
+           let respData = respJSON.data(using: .utf8),
+           let parsedResp = try? JSONSerialization.jsonObject(with: respData) as? [String: Any] {
+            params["inputResponses"] = parsedResp
+        }
+
         let start = Date()
         let result: [String: Any]
         if case .demo = mode {
@@ -164,9 +176,7 @@ public actor MCPInspectorSession {
                 direction: .sent,
                 method: "tools/call",
                 summary: "tools/call (\(name))",
-                payload: InspectorSchemaParser.prettyJSON(
-                    from: ["method": "tools/call", "params": ["name": name, "arguments": argsObject]]
-                )
+                payload: InspectorSchemaParser.prettyJSON(from: ["method": "tools/call", "params": params])
             )
             result = InspectorDemoSimulator.executeTool(name: name, arguments: argsObject)
             appendWire(
@@ -176,34 +186,7 @@ public actor MCPInspectorSession {
                 payload: InspectorSchemaParser.prettyJSON(from: result)
             )
         } else {
-            result = try await sendRPC(method: "tools/call", params: ["name": name, "arguments": argsObject])
-        }
-        return makeExecutionResult(from: result, startTime: start)
-    }
-
-    public func readResource(uri: String) async throws -> InspectorExecutionResult {
-        let start = Date()
-        let result: [String: Any]
-        if case .demo = mode {
-            appendWire(direction: .sent, method: "resources/read", summary: "resources/read (\(uri))", payload: #"{"uri":"\#(uri)"}"#)
-            result = InspectorDemoSimulator.readResource(uri: uri)
-            appendWire(direction: .received, method: "resources/read", summary: "Read \(uri)", payload: InspectorSchemaParser.prettyJSON(from: result))
-        } else {
-            result = try await sendRPC(method: "resources/read", params: ["uri": uri])
-        }
-        return makeExecutionResult(from: result, startTime: start)
-    }
-
-    public func getPrompt(name: String, arguments: [String: String]) async throws -> InspectorExecutionResult {
-        let start = Date()
-        let cleaned = arguments.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        let result: [String: Any]
-        if case .demo = mode {
-            appendWire(direction: .sent, method: "prompts/get", summary: "prompts/get (\(name))", payload: InspectorSchemaParser.prettyJSON(from: cleaned))
-            result = InspectorDemoSimulator.getPrompt(name: name, arguments: cleaned)
-            appendWire(direction: .received, method: "prompts/get", summary: "Prompt \(name)", payload: InspectorSchemaParser.prettyJSON(from: result))
-        } else {
-            result = try await sendRPC(method: "prompts/get", params: ["name": name, "arguments": cleaned])
+            result = try await sendRPC(method: "tools/call", params: params)
         }
         return makeExecutionResult(from: result, startTime: start)
     }
@@ -347,7 +330,9 @@ extension MCPInspectorSession {
                 meta["io.modelcontextprotocol/protocolVersion"] = ver
             }
             if meta["io.modelcontextprotocol/clientCapabilities"] == nil {
-                meta["io.modelcontextprotocol/clientCapabilities"] = [String: Any]()
+                meta["io.modelcontextprotocol/clientCapabilities"] = [
+                    "elicitation": ["form": [String: Any](), "url": [String: Any]()],
+                ]
             }
             effectiveParams["_meta"] = meta
         }
@@ -409,6 +394,7 @@ extension MCPInspectorSession {
     func makeExecutionResult(from result: [String: Any], startTime: Date) -> InspectorExecutionResult {
         let latencyMs = Date().timeIntervalSince(startTime) * 1_000.0
         let isError = (result["isError"] as? Bool) ?? false
+        let elicitation = Self.decodeElicitation(from: result, redactor: redactor)
         let blocks = InspectorSchemaParser.decodeContentBlocks(from: result, redactor: redactor)
         let raw = redactor.redact(InspectorSchemaParser.prettyJSON(from: result))
         let tokens = TokenEstimator.estimateTokens(for: raw)
@@ -419,7 +405,8 @@ extension MCPInspectorSession {
             estimatedTokens: tokens,
             blocks: blocks,
             rawJSON: raw,
-            errorMessage: isError ? (blocks.first?.text ?? "Tool reported an error.") : nil
+            errorMessage: isError ? (blocks.first?.text ?? "Tool reported an error.") : nil,
+            elicitation: elicitation
         )
     }
 

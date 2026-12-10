@@ -87,6 +87,10 @@ struct InspectorToolRunnerView: View {
                         }
                         argumentsSection(tool: tool, bindable: $bindableInspector)
 
+                        if let prompt = inspector.pendingElicitation {
+                            InspectorElicitationCard(prompt: prompt)
+                        }
+
                         if let execError = inspector.executionError {
                             HStack(spacing: 8) {
                                 Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)

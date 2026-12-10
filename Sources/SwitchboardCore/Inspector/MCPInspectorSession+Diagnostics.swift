@@ -1,5 +1,32 @@
 import Foundation
 
+public struct InspectorElicitationPrompt: Equatable, Sendable {
+    public enum Mode: String, Equatable, Sendable {
+        case form
+        case url
+    }
+
+    public let requestKey: String
+    public let mode: Mode
+    public let message: String
+    public let fields: [InspectorSchemaField]
+    public let url: String?
+
+    public init(
+        requestKey: String,
+        mode: Mode,
+        message: String,
+        fields: [InspectorSchemaField] = [],
+        url: String? = nil
+    ) {
+        self.requestKey = requestKey
+        self.mode = mode
+        self.message = message
+        self.fields = fields
+        self.url = url
+    }
+}
+
 public struct InspectorCallHistoryItem: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let timestamp: Date
@@ -26,6 +53,48 @@ public struct InspectorCallHistoryItem: Identifiable, Equatable, Sendable {
 }
 
 extension MCPInspectorSession {
+    public func readResource(uri: String) async throws -> InspectorExecutionResult {
+        let start = Date()
+        let result: [String: Any]
+        if isDemoMode {
+            appendWire(direction: .sent, method: "resources/read", summary: "resources/read (\(uri))", payload: #"{"uri":"\#(uri)"}"#)
+            result = InspectorDemoSimulator.readResource(uri: uri)
+            appendWire(
+                direction: .received,
+                method: "resources/read",
+                summary: "Read \(uri)",
+                payload: InspectorSchemaParser.prettyJSON(from: result)
+            )
+        } else {
+            result = try await sendRPC(method: "resources/read", params: ["uri": uri])
+        }
+        return makeExecutionResult(from: result, startTime: start)
+    }
+
+    public func getPrompt(name: String, arguments: [String: String]) async throws -> InspectorExecutionResult {
+        let start = Date()
+        let cleaned = arguments.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let result: [String: Any]
+        if isDemoMode {
+            appendWire(
+                direction: .sent,
+                method: "prompts/get",
+                summary: "prompts/get (\(name))",
+                payload: InspectorSchemaParser.prettyJSON(from: cleaned)
+            )
+            result = InspectorDemoSimulator.getPrompt(name: name, arguments: cleaned)
+            appendWire(
+                direction: .received,
+                method: "prompts/get",
+                summary: "Prompt \(name)",
+                payload: InspectorSchemaParser.prettyJSON(from: result)
+            )
+        } else {
+            result = try await sendRPC(method: "prompts/get", params: ["name": name, "arguments": cleaned])
+        }
+        return makeExecutionResult(from: result, startTime: start)
+    }
+
     public func listResourceTemplates() async throws -> [InspectorResourceTemplate] {
         if isDemoMode { return InspectorDemoSimulator.resourceTemplates() }
         let result = try await sendRPC(method: "resources/templates/list", params: [:])
@@ -186,5 +255,33 @@ extension MCPInspectorSession {
             connectLatencyMs: latencyMs,
             isSimulated: false
         )
+    }
+
+    static func decodeElicitation(
+        from result: [String: Any],
+        redactor: SecretRedactor
+    ) -> InspectorElicitationPrompt? {
+        guard (result["resultType"] as? String) == "input_required",
+              let requests = result["inputRequests"] as? [String: [String: Any]] else {
+            return nil
+        }
+        for key in requests.keys.sorted() {
+            guard let req = requests[key],
+                  let params = req["params"] as? [String: Any] else { continue }
+            let rawMode = (params["mode"] as? String)?.lowercased() ?? "form"
+            let mode: InspectorElicitationPrompt.Mode = rawMode == "url" ? .url : .form
+            let message = redactor.redact((params["message"] as? String) ?? "Server requested additional input.")
+            let schema = params["requestedSchema"] as? [String: Any]
+            let fields = InspectorSchemaParser.parseFields(from: schema)
+            let url = (params["url"] as? String).map { redactor.redact($0) }
+            return InspectorElicitationPrompt(
+                requestKey: key,
+                mode: mode,
+                message: message,
+                fields: fields,
+                url: url
+            )
+        }
+        return nil
     }
 }

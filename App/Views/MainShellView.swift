@@ -121,6 +121,14 @@ struct MainShellView: View {
             ClientConfigJSONSheet(snapshot: snap)
                 .environment(appState)
         }
+        .sheet(item: $bindableState.inspectingQuarantineAlert) { alert in
+            QuarantineDiffSheet(alert: alert)
+                .environment(appState)
+        }
+        .sheet(item: $bindableState.pendingImportBundle) { bundle in
+            TeamBundleImportSheet(bundle: bundle)
+                .environment(appState)
+        }
     }
 
     private var sidebar: some View {
@@ -144,10 +152,15 @@ struct MainShellView: View {
             Section("Security & Diagnostics") {
                 sidebarRow(
                     .secrets,
-                    badge: appState.exposedSecrets.count,
-                    badgeWarning: !appState.exposedSecrets.isEmpty
+                    badge: appState.exposedSecrets.count + appState.quarantinedAlerts.count,
+                    badgeWarning: !appState.exposedSecrets.isEmpty || !appState.quarantinedAlerts.isEmpty
                 )
                 sidebarRow(.traffic, badge: appState.trafficEvents.count)
+                sidebarRow(
+                    .processes,
+                    badge: appState.runningProcesses.count,
+                    badgeWarning: appState.orphanedProcessCount > 0
+                )
                 sidebarRow(.backups, badge: appState.backups.count)
             }
 
@@ -269,9 +282,11 @@ struct MainShellView: View {
         .padding(.vertical, 10)
         .background(.bar)
     }
+}
 
+private extension MainShellView {
     @ViewBuilder
-    private var detailContent: some View {
+    var detailContent: some View {
         switch appState.selectedSection {
         case .overview:
             OverviewView()
@@ -285,12 +300,14 @@ struct MainShellView: View {
             SecretsVaultView()
         case .traffic:
             TrafficInspectorView()
+        case .processes:
+            ProcessesView()
         case .backups:
             BackupsView()
         }
     }
 
-    private func errorBanner(_ message: String) -> some View {
+    func errorBanner(_ message: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)
@@ -319,7 +336,7 @@ struct MainShellView: View {
         .background(Color.red.opacity(0.12))
     }
 
-    private func statusToast(_ message: String) -> some View {
+    func statusToast(_ message: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)

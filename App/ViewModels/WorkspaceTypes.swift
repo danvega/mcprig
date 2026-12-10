@@ -7,6 +7,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
     case profiles
     case secrets
     case traffic
+    case processes
     case backups
 
     public var id: String { rawValue }
@@ -19,6 +20,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         case .profiles: "Profiles"
         case .secrets: "Secrets Vault"
         case .traffic: "Live Traffic"
+        case .processes: "Processes"
         case .backups: "Backups"
         }
     }
@@ -31,6 +33,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         case .profiles: "square.stack.3d.up"
         case .secrets: "key.fill"
         case .traffic: "waveform.path.ecg"
+        case .processes: "cpu"
         case .backups: "clock.arrow.circlepath"
         }
     }
@@ -43,6 +46,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         case .profiles: "Filter profiles or included servers…"
         case .secrets: "Filter secret keys, servers, or clients…"
         case .traffic: "Filter methods, servers, or payloads…"
+        case .processes: "Filter running MCP processes by PID, name, or command…"
         case .backups: "Filter backups by client, reason, or path…"
         }
     }

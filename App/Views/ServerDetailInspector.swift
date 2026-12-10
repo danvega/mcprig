@@ -320,17 +320,70 @@ private struct ServerProbeResultPanel: View {
             }
             .padding(12)
         } else if let probe, probe.succeeded {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(
-                    "\(probe.serverTitle ?? server.name) • \(probe.tools.count) tools • " +
-                    "\(String(format: "%.0f ms", probe.latencyMs))"
-                )
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.green)
+            let pol = appState.policy(for: server.name)
+            let enabledToolsCount = probe.tools.count { !pol.disabledTools.contains($0.name) }
+            let savedTokens = probe.tools
+                .filter { pol.disabledTools.contains($0.name) }
+                .reduce(0) { $0 + $1.estimatedTokens }
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(
+                        "\(probe.serverTitle ?? server.name) • \(enabledToolsCount)/\(probe.tools.count) enabled • " +
+                        "\(String(format: "%.0f ms", probe.latencyMs))"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.green)
+                    if savedTokens > 0 {
+                        Text("Saving ~\(TokenEstimator.formatCompact(savedTokens)) tok")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color.teal.opacity(0.16), in: Capsule())
+                            .foregroundStyle(.teal)
+                    }
+                    Spacer()
+                }
+
+                HStack(spacing: 12) {
+                    Toggle("Rug-Pull Shield", isOn: Binding(
+                        get: { pol.rugPullShieldEnabled },
+                        set: { next in Task { await appState.setRugPullShield(enabled: next, for: server.name) } }
+                    ))
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+
+                    Toggle("Redact Responses", isOn: Binding(
+                        get: { pol.redactResponses },
+                        set: { next in Task { await appState.setResponseRedaction(enabled: next, for: server.name) } }
+                    ))
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+
+                    Spacer()
+
+                    Button("Pin \(probe.tools.count) Schemas") {
+                        Task { await appState.pinCurrentTools(for: server) }
+                    }
+                    .controlSize(.small)
+                    .help("Save SHA-256 hashes of all tool descriptions and schemas for Rug-Pull Shield")
+                }
+
                 ForEach(probe.tools) { tool in
+                    let isAllowed = !pol.disabledTools.contains(tool.name)
                     HStack {
+                        Toggle("", isOn: Binding(
+                            get: { isAllowed },
+                            set: { _ in Task { await appState.toggleToolAllowed(serverName: server.name, toolName: tool.name) } }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.checkbox)
+                        .controlSize(.small)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(tool.name).font(.callout.monospaced())
+                            Text(tool.name)
+                                .font(.callout.monospaced())
+                                .strikethrough(!isAllowed)
+                                .foregroundStyle(isAllowed ? .primary : .secondary)
                             if !tool.description.isEmpty {
                                 Text(tool.description)
                                     .font(.caption)

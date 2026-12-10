@@ -22,6 +22,11 @@ struct ProfilesView: View {
                     }
                     Spacer()
                     Button {
+                        Task { await appState.chooseTeamBundleToImport() }
+                    } label: {
+                        Label("Import Bundle…", systemImage: "square.and.arrow.down")
+                    }
+                    Button {
                         showingNewSheet = true
                     } label: {
                         Label("New Profile", systemImage: "plus")
@@ -60,6 +65,9 @@ struct ProfilesView: View {
                                     }
                                     Button("Edit Profile…") {
                                         editingProfile = profile
+                                    }
+                                    Button("Export Secret-Free Team Bundle…") {
+                                        Task { await appState.exportTeamBundle(for: profile) }
                                     }
                                     Divider()
                                     Button("Delete Profile", role: .destructive) {

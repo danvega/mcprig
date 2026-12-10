@@ -21,13 +21,17 @@ struct MCPInspectorView: View {
                 activeTabBody
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                disconnectedEmptyState
+                ServerLabEmptyStateView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .navigationTitle("Server Lab")
         .sheet(isPresented: $bindableInspector.showingTargetConfigSheet) {
             InspectorTargetConfigSheet()
+                .environment(appState)
+        }
+        .sheet(isPresented: $bindableInspector.showingAuthSheet) {
+            ServerLabAuthSheet()
                 .environment(appState)
         }
     }
@@ -61,6 +65,15 @@ struct MCPInspectorView: View {
                         .font(.callout.monospaced())
                         .disabled(inspector.isConnected || inspector.isConnecting)
                         .accessibilityLabel("Command Arguments")
+
+                    Button {
+                        inspector.browseForLocalArtifact()
+                    } label: {
+                        Label("Browse", systemImage: "folder")
+                            .labelStyle(.iconOnly)
+                    }
+                    .disabled(inspector.isConnected || inspector.isConnecting)
+                    .help("Pick a local .jar, .py, .ts/.js, or compiled binary from Finder")
                 } else {
                     TextField("Endpoint URL (e.g., http://localhost:8080/mcp)", text: bindable.activeTarget.url)
                         .textFieldStyle(.roundedBorder)
@@ -82,6 +95,17 @@ struct MCPInspectorView: View {
     @ViewBuilder
     private var connectionActionButtons: some View {
         let inspector = appState.inspector
+        Button {
+            inspector.showingAuthSheet = true
+        } label: {
+            Label(
+                "Auth",
+                systemImage: inspector.authMode == .none ? "lock" : "lock.fill"
+            )
+            .foregroundStyle(inspector.authMode == .none ? .primary : Color.green)
+        }
+        .help("Configure Bearer/API Key/Basic Auth or run Visual OAuth 2.1 PKCE Debugger")
+
         Button {
             inspector.syncArgumentsFromLine()
             inspector.showingTargetConfigSheet = true
@@ -327,121 +351,5 @@ private extension MCPInspectorView {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color.red.opacity(0.11))
-    }
-
-    var disconnectedEmptyState: some View {
-        let inspector = appState.inspector
-        let hasMeaningfulLogs = inspector.wireEntries.contains { $0.direction != .system }
-        return ScrollView {
-            VStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Image(systemName: "wrench.and.screwdriver.fill")
-                        .font(.system(size: 36))
-                        .foregroundStyle(Color.accentColor)
-                    Text("Switchboard Native Server Lab")
-                        .font(.title3.weight(.semibold))
-                    Text(
-                        "Built-in Swift MCP protocol client — test work-in-progress stdio and Streamable HTTP/SSE " +
-                        "servers directly inside Switchboard with zero external npm inspector or browser tabs."
-                    )
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 560)
-                }
-                .padding(.top, 16)
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    starterCard(
-                        title: "Local HTTP / SSE",
-                        subtitle: "http://localhost:8080/mcp (Spring AI, Boot, FastMCP)",
-                        symbol: "globe",
-                        tint: .blue
-                    ) {
-                        inspector.applyStarter(.localHTTP, bundledProxyPath: appState.bundledProxyBinaryPath)
-                    }
-
-                    starterCard(
-                        title: "Java / JAR (stdio)",
-                        subtitle: "java -jar target/my-mcp-server.jar",
-                        symbol: "cup.and.saucer.fill",
-                        tint: .orange
-                    ) {
-                        inspector.applyStarter(.javaJar, bundledProxyPath: appState.bundledProxyBinaryPath)
-                    }
-
-                    starterCard(
-                        title: "Test Switchboard Built-in MCP",
-                        subtitle: "Connect live to Switchboard's own native Swift MCP server",
-                        symbol: "bolt.shield.fill",
-                        tint: .green
-                    ) {
-                        inspector.applyStarter(.switchboardBuiltIn, bundledProxyPath: appState.bundledProxyBinaryPath)
-                        Task {
-                            await inspector.connect(secretStore: appState.secretStore, simulatedDemo: false)
-                        }
-                    }
-
-                    starterCard(
-                        title: appState.workspaceMode == .demo ? "Launch Demo Simulation" : "Local Script / Binary",
-                        subtitle: appState.workspaceMode == .demo
-                            ? "Try interactive tools, resources, prompts & wire log in-memory"
-                            : "Enter any local executable path, uvx, python3, or node command",
-                        symbol: appState.workspaceMode == .demo ? "sparkles" : "terminal",
-                        tint: .indigo
-                    ) {
-                        if appState.workspaceMode == .demo {
-                            Task { await appState.connectInspector(simulatedDemo: true) }
-                        } else {
-                            inspector.applyStarter(.localBinary, bundledProxyPath: appState.bundledProxyBinaryPath)
-                        }
-                    }
-                }
-                .frame(maxWidth: 680)
-
-                if hasMeaningfulLogs {
-                    GroupBox("Last Session Wire Log / Stderr") {
-                        InspectorConsoleView()
-                            .frame(height: 180)
-                    }
-                    .frame(maxWidth: 680)
-                }
-            }
-            .padding(24)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    func starterCard(
-        title: String,
-        subtitle: String,
-        symbol: String,
-        tint: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: symbol)
-                    .font(.title3)
-                    .foregroundStyle(tint)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.quaternary, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
     }
 }

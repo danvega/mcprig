@@ -1,64 +1,6 @@
 import Foundation
 import OSLog
 
-/// Resolves executable paths safely without spawning a shell (`/bin/sh -c`).
-/// Rejects directories and relative `PATH` segments (like `.`) to prevent CWD hijacking.
-public enum ExecutableResolver {
-    private static let fallbackSearchPaths = [
-        "/opt/homebrew/bin",
-        "/usr/local/bin",
-        "/usr/bin",
-        "/bin",
-    ]
-
-    public static func isValidExecutable(atPath path: String) -> Bool {
-        let fm = FileManager.default
-        var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: path, isDirectory: &isDir), !isDir.boolValue else {
-            return false
-        }
-        return fm.isExecutableFile(atPath: path)
-    }
-
-    public static func resolve(
-        _ command: String,
-        environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> URL? {
-        let expanded = (command as NSString).expandingTildeInPath
-        if expanded.contains("/") {
-            return isValidExecutable(atPath: expanded) ? URL(fileURLWithPath: expanded) : nil
-        }
-
-        let pathEnv = environment["PATH"] ?? ""
-        let searchDirs = pathEnv.split(separator: ":").map(String.init) + fallbackSearchPaths
-        for dir in searchDirs where dir.hasPrefix("/") {
-            let candidate = URL(fileURLWithPath: dir).appendingPathComponent(command)
-            if isValidExecutable(atPath: candidate.path) {
-                return candidate
-            }
-        }
-        return nil
-    }
-
-    /// Constructs a minimal, allowlisted base environment so unrelated host secrets
-    /// (e.g., AWS keys) and dangerous `DYLD_*` loader variables are not leaked to probed servers.
-    public static func sanitizedBaseEnvironment(
-        from hostEnv: [String: String] = ProcessInfo.processInfo.environment
-    ) -> [String: String] {
-        let allowedKeys = ["PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL", "SHELL"]
-        var safe: [String: String] = [:]
-        for key in allowedKeys {
-            if let value = hostEnv[key] {
-                safe[key] = value
-            }
-        }
-        if safe["PATH"] == nil {
-            safe["PATH"] = fallbackSearchPaths.joined(separator: ":")
-        }
-        return safe
-    }
-}
-
 /// Synchronized lifecycle controller for an external `Process` with deterministic
 /// `SIGTERM` -> `SIGKILL` escalation and zero cross-thread data races.
 final class ManagedProcessHandle: Sendable {

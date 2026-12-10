@@ -48,6 +48,8 @@ public final class AppState {
     public var secretFindings: [SecretFinding] = []
     public var trafficEvents: [TrafficEvent] = []
     public var backups: [ConfigBackup] = []
+    public var toolPolicies = ToolPolicyDocument()
+    public var runningProcesses: [RunningMCPProcess] = []
     public var probeResults: [String: ServerProbeResult] = [:]
     public var probingServerIDs: Set<String> = []
     public var doctorReport = DoctorReport(
@@ -71,6 +73,8 @@ public final class AppState {
     public var editingServer: MCPServerConfig?
     public var copyingServer: MCPServerConfig?
     public var inspectingClientSnapshot: MCPClientSnapshot?
+    public var inspectingQuarantineAlert: QuarantinedToolAlert?
+    public var pendingImportBundle: TeamProfileBundle?
     public var statusMessage: String?
     public var errorMessage: String?
     public var isLoading: Bool = false
@@ -80,9 +84,11 @@ public final class AppState {
     var backupManager: BackupManager
     var profileManager: ProfileManager
     var trafficStore: TrafficStore
+    var toolPolicyStore: ToolPolicyStore
     var secretStore: any SecretStore
     let licenseManager: LicenseManager
     let prober = MCPServerProber(timeoutSeconds: 8.0)
+    let processWatchdog = ProcessWatchdogService()
 
     private struct StoredTasks {
         var polling: Task<Void, Never>?
@@ -121,6 +127,7 @@ public final class AppState {
         self.configStore = store
         self.profileManager = ProfileManager(storageRoot: storage, configStore: store)
         self.trafficStore = TrafficStore(storageRoot: storage)
+        self.toolPolicyStore = ToolPolicyStore(storageRoot: storage)
         self.secretStore = InMemorySecretStore()
         self.licenseManager = LicenseManager(storageRoot: storage)
 
@@ -337,6 +344,7 @@ extension AppState {
         self.configStore = store
         self.profileManager = ProfileManager(storageRoot: storage, configStore: store)
         self.trafficStore = TrafficStore(storageRoot: storage)
+        self.toolPolicyStore = ToolPolicyStore(storageRoot: storage)
         self.secretStore = secrets
     }
 
@@ -346,6 +354,7 @@ extension AppState {
         let loadedProfiles = await profileManager.loadProfiles()
         let loadedTraffic = await trafficStore.loadEvents(limit: 500)
         let loadedBackups = await backupManager.listBackups()
+        let loadedPolicies = await toolPolicyStore.loadDocument()
         let stamp = await trafficStore.fileStamp()
         let loadedLicense = await licenseManager.currentStatus()
         guard workspaceGeneration == gen else { return }
@@ -361,6 +370,7 @@ extension AppState {
         profiles = loadedProfiles
         trafficEvents = loadedTraffic
         backups = loadedBackups
+        toolPolicies = loadedPolicies
         licenseStatus = loadedLicense
         lastTrafficFileStamp = stamp
         doctorReport = MCPDoctorService().diagnose(

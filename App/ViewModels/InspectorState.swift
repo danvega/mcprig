@@ -49,6 +49,13 @@ public final class InspectorState {
     public var argumentsLine: String = ""
     public var savedTargets: [InspectorTarget] = []
     public var showingTargetConfigSheet: Bool = false
+    public var showingAuthSheet: Bool = false
+
+    // Auth & Elicitation state
+    public var authMode: ServerLabAuthMode = .none
+    public var pendingElicitation: InspectorElicitationPrompt?
+    public var elicitationValues: [String: String] = [:]
+    public var lastToolArgumentsJSON: String = "{}"
 
     // Session state
     public var isConnected: Bool = false
@@ -317,6 +324,12 @@ public final class InspectorState {
             }
             let result = try await session.callTool(name: tool.name, argumentsJSON: argsJSON)
             lastToolResult = result
+            lastToolArgumentsJSON = argsJSON
+            if let elicit = result.elicitation {
+                activateElicitation(elicit)
+            } else {
+                pendingElicitation = nil
+            }
             callHistory.insert(
                 InspectorCallHistoryItem(
                     toolName: tool.name,

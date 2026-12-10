@@ -41,6 +41,18 @@ public actor ConfigDocumentStore {
                     containsJSONComments: false
                 )
             }
+            if client.usesTOML {
+                // swiftlint:disable:next optional_data_string_conversion
+                let text = String(decoding: data, as: UTF8.self)
+                let servers = CodexTOMLCodec.parseServers(from: text, client: client)
+                return MCPClientSnapshot(
+                    client: client,
+                    configURL: targetURL,
+                    exists: true,
+                    servers: servers,
+                    containsJSONComments: false
+                )
+            }
             let hasComments = Self.detectJSONComments(in: data)
             guard let root = try JSONSerialization.jsonObject(with: data, options: [.json5Allowed]) as? [String: Any] else {
                 return MCPClientSnapshot(
@@ -127,6 +139,11 @@ public actor ConfigDocumentStore {
         at url: URL? = nil
     ) throws -> (oldJSON: String, newJSON: String) {
         let targetURL = url ?? registry.configURL(for: client)
+        if client.usesTOML {
+            let existing = (try? String(contentsOf: targetURL, encoding: .utf8)) ?? ""
+            let updated = CodexTOMLCodec.renderUpdatedTOML(existingTOML: existing, servers: servers)
+            return (existing, updated)
+        }
         var root: [String: Any] = [:]
         var oldJSON = "{}\n"
 
@@ -203,7 +220,9 @@ public actor ConfigDocumentStore {
             throw ConfigStoreError.encodingFailed("UTF-8 encoding failed")
         }
 
-        _ = try JSONSerialization.jsonObject(with: data)
+        if !client.usesTOML {
+            _ = try JSONSerialization.jsonObject(with: data)
+        }
 
         let backup = try await backupManager.createBackup(
             for: client,
@@ -318,8 +337,10 @@ public actor ConfigDocumentStore {
         }
         return nil
     }
+}
 
-    private func serializeServer(
+extension ConfigDocumentStore {
+    func serializeServer(
         _ server: MCPServerConfig,
         client: MCPClientKind,
         preserving existing: [String: Any]
@@ -358,9 +379,7 @@ public actor ConfigDocumentStore {
         }
         return result
     }
-}
 
-extension ConfigDocumentStore {
     static func isWhitespaceOnly(_ data: Data) -> Bool {
         if data.isEmpty { return true }
         return data.allSatisfy { byte in

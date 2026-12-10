@@ -247,44 +247,111 @@ public struct MCPStdioProxy: Sendable {
         recordEvent: @escaping @Sendable (TrafficEvent) -> Void
     ) -> DispatchGroup {
         let grace = shutdownGraceSeconds
+        let storageRoot = trafficStore.logURL.deletingLastPathComponent()
+        let name = serverName
+        let outputLock = OSAllocatedUnfairLock()
+        let writeToClient: @Sendable (String) -> Bool = { line in
+            outputLock.withLock { (try? output.write(contentsOf: Data((line + "\n").utf8))) != nil }
+        }
 
-        // Pump 1: Client stdin -> Child stdin (NOT in childOutputGroup so child exit never deadlocks!).
+        // Pump 1: Client stdin -> Child stdin (Toolsets, Rug-Pull blocks, Map-Local mocks)
         DispatchQueue.global(qos: .userInitiated).async {
             defer {
                 try? pipes.stdin.fileHandleForWriting.close()
-                // If client disconnected via EOF, give child a bounded grace period to exit cleanly.
                 DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + grace) {
                     handle.terminateGracefully(killAfterSeconds: 0.5)
                 }
             }
-            Self.pumpLines(from: input, to: pipes.stdin.fileHandleForWriting) { line in
-                if let event = inspector.inspectClientToServer(line: line) {
-                    recordEvent(event)
-                }
+            Self.readLines(from: input) { line in
+                Self.processClientLine(
+                    line,
+                    serverName: name,
+                    storageRoot: storageRoot,
+                    childStdin: pipes.stdin.fileHandleForWriting,
+                    inspector: inspector,
+                    writeToClient: writeToClient,
+                    recordEvent: recordEvent
+                )
             }
         }
 
         let childOutputGroup = DispatchGroup()
 
-        // Pump 2: Child stdout -> Client stdout
+        // Pump 2: Child stdout -> Client stdout (Toolsets filtering, Rug-Pull Shield, response redaction)
         childOutputGroup.enter()
         DispatchQueue.global(qos: .userInitiated).async {
             defer { childOutputGroup.leave() }
-            Self.pumpLines(from: pipes.stdout.fileHandleForReading, to: output) { line in
-                if let event = inspector.inspectServerToClient(line: line) {
-                    recordEvent(event)
-                }
+            Self.readLines(from: pipes.stdout.fileHandleForReading) { line in
+                Self.processServerLine(
+                    line,
+                    serverName: name,
+                    storageRoot: storageRoot,
+                    inspector: inspector,
+                    redactor: redactor,
+                    writeToClient: writeToClient,
+                    recordEvent: recordEvent
+                )
             }
         }
 
-        // Pump 3: Child stderr -> Client stderr (line-buffered & lossy UTF-8 decoded so secrets never slip past)
+        // Pump 3: Child stderr -> Client stderr
         childOutputGroup.enter()
         DispatchQueue.global(qos: .utility).async {
             defer { childOutputGroup.leave() }
             Self.pumpRedactedStderr(from: pipes.stderr.fileHandleForReading, to: errorOut, redactor: redactor)
         }
-
         return childOutputGroup
+    }
+
+    // swiftlint:disable:next function_parameter_count
+    private static func processClientLine(
+        _ line: String,
+        serverName: String,
+        storageRoot: URL,
+        childStdin: FileHandle,
+        inspector: JSONRPCFrameInspector,
+        writeToClient: @Sendable (String) -> Bool,
+        recordEvent: @Sendable (TrafficEvent) -> Void
+    ) -> Bool {
+        if let event = inspector.inspectClientToServer(line: line) {
+            recordEvent(event)
+        }
+        let (policy, quarantined) = ProxyPolicyEnforcer.loadSynchronously(serverName: serverName, storageRoot: storageRoot)
+        switch ProxyPolicyEnforcer.evaluateClientRequest(line: line, policy: policy, quarantinedTools: quarantined) {
+        case .forward:
+            return (try? childStdin.write(contentsOf: Data((line + "\n").utf8))) != nil
+        case .syntheticResponse(let synthLine, _):
+            if let event = inspector.inspectServerToClient(line: synthLine) {
+                recordEvent(event)
+            }
+            return writeToClient(synthLine)
+        }
+    }
+
+    // swiftlint:disable:next function_parameter_count
+    private static func processServerLine(
+        _ line: String,
+        serverName: String,
+        storageRoot: URL,
+        inspector: JSONRPCFrameInspector,
+        redactor: SecretRedactor,
+        writeToClient: @Sendable (String) -> Bool,
+        recordEvent: @Sendable (TrafficEvent) -> Void
+    ) -> Bool {
+        let (policy, _) = ProxyPolicyEnforcer.loadSynchronously(serverName: serverName, storageRoot: storageRoot)
+        let outcome = ProxyPolicyEnforcer.filterServerResponse(
+            line: line,
+            serverName: serverName,
+            policy: policy,
+            redactor: redactor
+        )
+        if !outcome.newQuarantineAlerts.isEmpty {
+            ProxyPolicyEnforcer.persistAlertsSynchronously(outcome.newQuarantineAlerts, storageRoot: storageRoot)
+        }
+        if let event = inspector.inspectServerToClient(line: outcome.line) {
+            recordEvent(event)
+        }
+        return writeToClient(outcome.line)
     }
 
     private static func installTerminationSignals(handle: ManagedProcessHandle) -> [any DispatchSourceSignal] {
@@ -301,34 +368,23 @@ public struct MCPStdioProxy: Sendable {
         return sources
     }
 
-    private static func pumpLines(
-        from source: FileHandle,
-        to destination: FileHandle,
-        onLine: (String) -> Void
-    ) {
+    private static func readLines(from source: FileHandle, handleLine: (String) -> Bool) {
         var buffer = Data()
         while true {
             let chunk = source.availableData
             if chunk.isEmpty { break }
-            do {
-                try destination.write(contentsOf: chunk)
-            } catch {
-                // Broken pipe / closed consumer — stop pumping immediately.
-                break
-            }
             buffer.append(chunk)
-
             while let newlineIndex = buffer.firstIndex(of: 0x0A) {
                 let lineData = buffer.subdata(in: 0..<newlineIndex)
                 buffer.removeSubrange(0...newlineIndex)
-                // Lossy UTF-8 decoding guarantees split multi-byte chunks never bypass inspection.
                 // swiftlint:disable:next optional_data_string_conversion
-                onLine(String(decoding: lineData, as: UTF8.self))
+                let line = String(decoding: lineData, as: UTF8.self)
+                if !handleLine(line) { return }
             }
         }
         if !buffer.isEmpty {
             // swiftlint:disable:next optional_data_string_conversion
-            onLine(String(decoding: buffer, as: UTF8.self))
+            _ = handleLine(String(decoding: buffer, as: UTF8.self))
         }
     }
 
