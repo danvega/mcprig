@@ -7,6 +7,7 @@ struct MainShellView: View {
     var body: some View {
         @Bindable var bindableState = appState
         @Bindable var bindableInspector = appState.inspector
+        @Bindable var bindableDiscover = appState.discover
 
         NavigationSplitView {
             sidebar
@@ -122,6 +123,10 @@ struct MainShellView: View {
             SaveLabTargetSheet(existing: target)
                 .environment(appState)
         }
+        .sheet(item: $bindableDiscover.installingItem) { item in
+            DiscoverInstallSheet(item: item)
+                .environment(appState)
+        }
         .overlay {
             if appState.showingLaunchSplash {
                 LaunchSplashOverlay()
@@ -144,6 +149,7 @@ struct MainShellView: View {
                     badge: appState.allServers.count,
                     badgeWarning: !appState.malformedClients.isEmpty
                 )
+                sidebarRow(.discover)
                 sidebarRow(
                     .inspector,
                     badge: appState.inspector.isConnected ? appState.inspector.tools.count : 0
@@ -256,6 +262,8 @@ private extension MainShellView {
             OverviewView()
         case .servers:
             ClientsAndServersView()
+        case .discover:
+            DiscoverView()
         case .inspector:
             MCPInspectorView()
         case .profiles:

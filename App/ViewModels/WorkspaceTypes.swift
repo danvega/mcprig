@@ -45,6 +45,7 @@ public enum AppAppearanceMode: String, CaseIterable, Identifiable {
 public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
     case overview
     case servers
+    case discover
     case inspector
     case profiles
     case secrets
@@ -58,6 +59,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Overview"
         case .servers: "Clients & Servers"
+        case .discover: "Discover"
         case .inspector: "Playground"
         case .profiles: "Profiles"
         case .secrets: "Secrets Vault"
@@ -71,6 +73,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "gauge.with.dots.needle.50percent"
         case .servers: "server.rack"
+        case .discover: "sparkle.magnifyingglass"
         case .inspector: "wrench.and.screwdriver"
         case .profiles: "square.stack.3d.up"
         case .secrets: "key.fill"
@@ -84,6 +87,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Filter servers, profiles, or traffic…"
         case .servers: "Filter servers, tools, env keys, or commands…"
+        case .discover: "Search curated servers & official MCP Registry…"
         case .inspector: "Filter tools, resources, prompts, or console logs…"
         case .profiles: "Filter profiles or included servers…"
         case .secrets: "Filter secret keys, servers, or clients…"

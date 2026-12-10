@@ -144,6 +144,11 @@ enum VisualAuditRunner {
                 section: .overview, state: state, size: mainSize, darkMode: true
             ),
             makeMainSpec("Clients & Servers", "02-clients-servers.png", section: .servers, state: state, size: mainSize),
+            makeMainSpec("Discover", "02b-discover.png", section: .discover, state: state, size: mainSize),
+            makeMainSpec(
+                "Discover (Dark)", "02c-discover-dark.png",
+                section: .discover, state: state, size: mainSize, darkMode: true
+            ),
             makeMainSpec("Playground (Empty)", "03-server-lab-empty.png", section: .inspector, state: state, size: mainSize),
             makeMainSpec("Profiles", "05-profiles.png", section: .profiles, state: state, size: mainSize),
             makeMainSpec("Secrets Vault", "06-secrets-vault.png", section: .secrets, state: state, size: mainSize),
@@ -239,10 +244,21 @@ enum VisualAuditRunner {
                 view: RemoveServerSheet(server: firstServer).environment(state)
             ))
         }
+        if let firstDiscover = state.curatedDiscoverItems.first {
+            list.append(makeSheetSpec(
+                "Sheet: Discover Install",
+                "22-sheet-discover-install.png",
+                width: 640,
+                height: 560,
+                view: DiscoverInstallSheet(item: firstDiscover).environment(state)
+            ))
+        }
         return list
     }
+}
 
-    private static var sampleHTTPFinding: SecretFinding {
+private extension VisualAuditRunner {
+    static var sampleHTTPFinding: SecretFinding {
         SecretFinding(
             client: .codex,
             serverName: "contentos",

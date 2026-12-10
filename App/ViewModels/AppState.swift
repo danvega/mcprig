@@ -73,6 +73,7 @@ public final class AppState {
 
     // UI Feedback & Sheets
     public let inspector = InspectorState()
+    public let discover = DiscoverState()
     public var pendingProfilePreview: ProfileSwitchPreview?
     public var pendingSecretMigration: SecretMigrationPreview?
     public var showingNewServerSheet: Bool = false
