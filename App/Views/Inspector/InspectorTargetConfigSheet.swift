@@ -16,6 +16,7 @@ struct InspectorTargetConfigSheet: View {
     @State private var workingDirectory: String = ""
     @State private var envRows: [KeyValueRow] = []
     @State private var headerRows: [KeyValueRow] = []
+    @State private var confirmingDelete: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -62,9 +63,7 @@ struct InspectorTargetConfigSheet: View {
                     Spacer()
                     if appState.inspector.savedTargets.contains(where: { $0.id == appState.inspector.activeTarget.id }) {
                         Button("Delete Current Saved Target", role: .destructive) {
-                            let id = appState.inspector.activeTarget.id
-                            Task { await appState.inspector.deleteSavedTarget(id: id) }
-                            dismiss()
+                            confirmingDelete = true
                         }
                         .controlSize(.small)
                     }
@@ -90,6 +89,22 @@ struct InspectorTargetConfigSheet: View {
         .padding(20)
         .frame(width: 560, height: 480)
         .onAppear(perform: loadFromActiveTarget)
+        .alert("Remove Saved Lab Server?", isPresented: $confirmingDelete) {
+            Button("Remove", role: .destructive) {
+                let target = appState.inspector.activeTarget
+                Task {
+                    await appState.inspector.deleteSavedTarget(id: target.id)
+                    appState.flashStatus("Removed '\(target.name)' from Server Lab")
+                }
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "Remove '\(appState.inspector.activeTarget.name)' from Saved & Recent Lab Servers? " +
+                "This won't affect any client configs."
+            )
+        }
     }
 
     private func pairEditorSection(

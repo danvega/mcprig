@@ -8,6 +8,8 @@ struct SavedLabTargetsSection: View {
     let maxItems: Int
     let showOpenLabLink: Bool
 
+    @State private var pendingDeletion: InspectorTarget?
+
     init(title: String = "Saved & Recent Lab Servers", maxItems: Int = 8, showOpenLabLink: Bool = false) {
         self.title = title
         self.maxItems = maxItems
@@ -51,19 +53,44 @@ struct SavedLabTargetsSection: View {
             } else {
                 VStack(spacing: 8) {
                     ForEach(visibleTargets) { target in
-                        SavedLabTargetRow(target: target)
+                        SavedLabTargetRow(target: target) {
+                            pendingDeletion = target
+                        }
                     }
                 }
             }
         }
         .padding(16)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .alert(
+            "Remove Saved Lab Server?",
+            isPresented: Binding(
+                get: { pendingDeletion != nil },
+                set: { if !$0 { pendingDeletion = nil } }
+            ),
+            presenting: pendingDeletion
+        ) { target in
+            Button("Remove", role: .destructive) {
+                Task {
+                    await appState.inspector.deleteSavedTarget(id: target.id)
+                    appState.flashStatus("Removed '\(target.name)' from Server Lab")
+                }
+                pendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingDeletion = nil
+            }
+        } message: { target in
+            let endpoint = target.summary.isEmpty ? "no endpoint configured" : target.summary
+            Text("Remove '\(target.name)' (\(endpoint)) from Saved & Recent Lab Servers? This won't affect any client configs.")
+        }
     }
 }
 
 private struct SavedLabTargetRow: View {
     @Environment(AppState.self) private var appState
     let target: InspectorTarget
+    let onRequestDelete: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -123,10 +150,7 @@ private struct SavedLabTargetRow: View {
             .accessibilityLabel("Rename \(target.name)")
 
             Button(role: .destructive) {
-                Task {
-                    await appState.inspector.deleteSavedTarget(id: target.id)
-                    appState.flashStatus("Removed '\(target.name)' from Server Lab")
-                }
+                onRequestDelete()
             } label: {
                 Image(systemName: "trash")
             }
