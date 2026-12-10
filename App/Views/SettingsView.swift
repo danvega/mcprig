@@ -62,7 +62,7 @@ struct SettingsView: View {
 
                 Text(
                     appState.hideDemoWorkspace
-                        ? "Demo switcher is hidden from the toolbar and MCP Rig launches in Live Mac. " +
+                        ? "Demo Workspace is hidden from the sidebar switcher. " +
                           "Turn this off anytime for safe demos or recordings."
                         : appState.workspaceMode.subtitle
                 )

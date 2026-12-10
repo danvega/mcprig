@@ -34,25 +34,6 @@ struct MainShellView: View {
         )
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if !appState.hideDemoWorkspace {
-                    Picker("Workspace", selection: Binding(
-                        get: { appState.workspaceMode },
-                        set: { next in
-                            guard next != appState.workspaceMode else { return }
-                            appState.requestWorkspaceModeSwitch(next)
-                        }
-                    )) {
-                        ForEach(WorkspaceMode.allCases) { mode in
-                            Text(mode.toolbarLabel).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .help("Switch between safe Demo Workspace and scanning your real Mac (⇧⌘M)")
-                    .accessibilityLabel("Workspace Mode")
-                    .accessibilityIdentifier("toolbar.workspaceMode")
-                }
-
                 Button {
                     appState.showingCommandPalette = true
                 } label: {
@@ -232,7 +213,7 @@ struct MainShellView: View {
         .listStyle(.sidebar)
         .navigationSplitViewColumnWidth(min: 210, ideal: 235, max: 280)
         .safeAreaInset(edge: .bottom) {
-            sidebarFooter
+            WorkspaceSwitcherFooter()
         }
     }
 
@@ -262,44 +243,6 @@ struct MainShellView: View {
         .accessibilityIdentifier("sidebar.\(section.rawValue)")
     }
 
-    private var sidebarFooter: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Divider()
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(appState.workspaceMode == .demo ? Color.blue : Color.green)
-                    .frame(width: 8, height: 8)
-                Text(appState.workspaceMode.displayName)
-                    .font(.caption.weight(.semibold))
-                Spacer()
-                if appState.workspaceMode == .demo {
-                    Button("Scan Mac") {
-                        appState.requestWorkspaceModeSwitch(.liveMac)
-                    }
-                    .buttonStyle(.link)
-                    .font(.caption)
-                    .accessibilityIdentifier("sidebar.scanMyMac")
-                } else if !appState.hideDemoWorkspace {
-                    Button("Hide Demo") {
-                        appState.hideDemoWorkspace = true
-                        appState.flashStatus("Demo Workspace hidden (re-enable anytime in Settings)")
-                    }
-                    .buttonStyle(.link)
-                    .font(.caption)
-                    .help("Remove the Demo switcher from the toolbar and always launch in Live Mac")
-                    .accessibilityIdentifier("sidebar.hideDemo")
-                }
-            }
-            .frame(minHeight: 18)
-            Text(appState.workspaceMode.subtitle)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(2, reservesSpace: true)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(.bar)
-    }
 }
 
 private extension MainShellView {
