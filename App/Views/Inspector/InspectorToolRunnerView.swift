@@ -28,13 +28,14 @@ struct InspectorToolRunnerView: View {
 
     private var toolListPane: some View {
         let inspector = appState.inspector
-        return Group {
+        return VStack(spacing: 0) {
             if filteredTools.isEmpty {
                 ContentUnavailableView(
                     "No Tools Advertised",
                     systemImage: "hammer",
                     description: Text("This server returned no tools matching your filter.")
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(filteredTools) { tool in
                     Button {
@@ -77,6 +78,8 @@ struct InspectorToolRunnerView: View {
                 }
                 .listStyle(.inset)
             }
+
+            SavedToolTestsList()
         }
     }
 
@@ -185,6 +188,15 @@ struct InspectorToolRunnerView: View {
                         inspector.syncRawJSONFromForm()
                     }
                 }
+
+                Button {
+                    inspector.showingSaveToolTestSheet = true
+                } label: {
+                    Label("Save Test", systemImage: "bookmark")
+                }
+                .buttonStyle(.bordered)
+                .help("Save this tool and arguments to your reusable smoke-test suite")
+                .accessibilityIdentifier("inspector.saveToolTest")
 
                 Button {
                     Task { await inspector.runSelectedTool() }

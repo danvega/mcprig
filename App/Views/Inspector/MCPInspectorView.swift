@@ -2,7 +2,7 @@ import MCPRigCore
 import SwiftUI
 
 struct MCPInspectorView: View {
-    @Environment(AppState.self) private var appState
+    @Environment(AppState.self) var appState
 
     var body: some View {
         let inspector = appState.inspector
@@ -18,6 +18,14 @@ struct MCPInspectorView: View {
             if inspector.isConnected, let info = inspector.serverInfo {
                 connectedStatusBar(info: info, bindable: $bindableInspector)
                 Divider()
+                if !inspector.stdoutPollutants.isEmpty {
+                    stdoutPollutionStrip(inspector.stdoutPollutants)
+                    Divider()
+                }
+                if let diff = inspector.lastReconnectDiff {
+                    reconnectDiffStrip(diff)
+                    Divider()
+                }
                 activeTabBody
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -31,6 +39,19 @@ struct MCPInspectorView: View {
         }
         .sheet(isPresented: $bindableInspector.showingAuthSheet) {
             ServerLabAuthSheet()
+                .environment(appState)
+        }
+        .sheet(isPresented: $bindableInspector.showingProtocolAuditSheet) {
+            if let report = inspector.protocolAudit {
+                ProtocolAuditSheet(
+                    report: report,
+                    serverName: inspector.serverInfo?.name ?? inspector.activeTarget.name
+                )
+                .environment(appState)
+            }
+        }
+        .sheet(isPresented: $bindableInspector.showingSaveToolTestSheet) {
+            SaveToolTestSheet()
                 .environment(appState)
         }
     }
@@ -232,86 +253,6 @@ struct MCPInspectorView: View {
         .help("Switch WIP targets or load any configured server")
     }
 
-    private func connectedStatusBar(info: InspectorServerInfo, bindable: Bindable<InspectorState>) -> some View {
-        let inspector = appState.inspector
-        return HStack(spacing: 12) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(info.isSimulated ? Color.blue : Color.green)
-                    .frame(width: 8, height: 8)
-                Text(info.name)
-                    .font(.callout.weight(.semibold))
-                if let version = info.version, !version.isEmpty {
-                    Text("v\(version)")
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                }
-                Text("MCP \(info.protocolVersion)")
-                    .font(.caption2.monospaced())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.quaternary, in: Capsule())
-                Text("\(Int(info.connectLatencyMs.rounded())) ms")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-
-                Button {
-                    Task { await inspector.pingServer() }
-                } label: {
-                    Label(
-                        inspector.pingLatencyMs.map { "Ping \(Int($0.rounded()))ms" } ?? "Ping",
-                        systemImage: "waveform.path.ecg"
-                    )
-                }
-                .controlSize(.small)
-                .help("Send native MCP ping request")
-
-                if info.capabilities.logging {
-                    Picker("Log", selection: Binding(
-                        get: { inspector.logLevel },
-                        set: { next in Task { await inspector.updateLogLevel(next) } }
-                    )) {
-                        ForEach(["debug", "info", "warning", "error"], id: \.self) { lvl in
-                            Text(lvl).tag(lvl)
-                        }
-                    }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 82)
-                    .help("Set MCP server logging level (logging/setLevel)")
-                }
-            }
-
-            Spacer()
-
-            Picker("Section", selection: bindable.selectedTab) {
-                Text("Tools (\(inspector.tools.count))").tag(InspectorTab.tools)
-                Text("Resources (\(inspector.resources.count))").tag(InspectorTab.resources)
-                Text("Prompts (\(inspector.prompts.count))").tag(InspectorTab.prompts)
-                Text(
-                    inspector.stderrCount > 0
-                        ? "Console (\(inspector.wireEntries.count) · \(inspector.stderrCount) err)"
-                        : "Console (\(inspector.wireEntries.count))"
-                ).tag(InspectorTab.console)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-
-            Button {
-                Task { await inspector.refreshCapabilities() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-            }
-            .buttonStyle(.borderless)
-            .disabled(inspector.isExecuting)
-            .help("Refresh tools, resources, and prompts from server")
-            .accessibilityLabel("Refresh MCP Capabilities")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(.background)
-    }
-
     @ViewBuilder
     private var activeTabBody: some View {
         switch appState.inspector.selectedTab {
@@ -324,32 +265,5 @@ struct MCPInspectorView: View {
         case .console:
             InspectorConsoleView()
         }
-    }
-}
-
-private extension MCPInspectorView {
-    func inspectorErrorStrip(_ message: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-            Text(message)
-                .font(.callout)
-                .textSelection(.enabled)
-            Spacer()
-            Button("Retry") {
-                Task { await appState.connectInspector() }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(appState.inspector.isConnecting)
-            Button("Dismiss") {
-                appState.inspector.connectionError = nil
-            }
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Color.orange.opacity(0.12))
     }
 }

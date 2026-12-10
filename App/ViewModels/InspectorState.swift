@@ -51,6 +51,8 @@ public final class InspectorState {
     public var showingTargetConfigSheet: Bool = false
     public var showingAuthSheet: Bool = false
     public var showingSaveTargetSheet: Bool = false
+    public var showingProtocolAuditSheet: Bool = false
+    public var showingSaveToolTestSheet: Bool = false
     public var renamingTarget: InspectorTarget?
 
     // Auth & Elicitation state
@@ -73,6 +75,11 @@ public final class InspectorState {
     public var prompts: [InspectorPrompt] = []
     public var wireEntries: [InspectorWireEntry] = []
     public var callHistory: [InspectorCallHistoryItem] = []
+    public var stdoutPollutants: [String] = []
+    public var protocolAudit: ProtocolAuditReport?
+    public var lastReconnectDiff: InspectorToolDiff?
+    public var savedToolTests: [SavedToolTestCall] = []
+    public var isRunningSmokeSuite: Bool = false
     public var pingLatencyMs: Double?
     public var logLevel: String = "info"
 
@@ -98,6 +105,7 @@ public final class InspectorState {
 
     let session = MCPInspectorSession()
     var targetStore: InspectorTargetStore?
+    var testSuiteStore: InspectorTestSuiteStore?
     private var wirePollTask: Task<Void, Never>?
 
     public init() {
@@ -132,6 +140,9 @@ public final class InspectorState {
         let store = InspectorTargetStore(storageRoot: storageRoot)
         self.targetStore = store
         self.savedTargets = await store.loadTargets()
+        let suiteStore = InspectorTestSuiteStore(storageRoot: storageRoot)
+        self.testSuiteStore = suiteStore
+        self.savedToolTests = await suiteStore.loadAll()
     }
 
     public func loadTarget(_ target: InspectorTarget) {
@@ -209,6 +220,12 @@ public final class InspectorState {
             resourceTemplates = outcome.resourceTemplates
             prompts = outcome.prompts
             wireEntries = outcome.wireEntries
+            stdoutPollutants = outcome.stdoutPollutants
+            protocolAudit = MCPProtocolLinter.audit(
+                serverInfo: outcome.serverInfo,
+                tools: outcome.tools,
+                stdoutPollutants: outcome.stdoutPollutants
+            )
             callHistory = []
             pingLatencyMs = nil
             lastToolResult = nil
@@ -243,6 +260,8 @@ public final class InspectorState {
         await session.disconnect()
         isConnected = false
         serverInfo = nil
+        stdoutPollutants = []
+        protocolAudit = nil
         tools = []
         resources = []
         resourceTemplates = []
@@ -355,6 +374,13 @@ public final class InspectorState {
         }
     }
 
+    public func clearWireLog() async {
+        await session.clearWireEntries()
+        wireEntries = []
+    }
+}
+
+extension InspectorState {
     public func readSelectedResource() async {
         guard isConnected, let uri = selectedResourceURI else { return }
         isExecuting = true
@@ -385,12 +411,7 @@ public final class InspectorState {
         }
     }
 
-    public func clearWireLog() async {
-        await session.clearWireEntries()
-        wireEntries = []
-    }
-
-    private func startWirePolling() {
+    func startWirePolling() {
         wirePollTask?.cancel()
         wirePollTask = Task { [weak self] in
             while !Task.isCancelled {

@@ -1,5 +1,42 @@
 import Foundation
 
+extension MCPInspectorSession {
+    public struct ConnectOutcome: Sendable {
+        public let serverInfo: InspectorServerInfo
+        public let tools: [InspectorTool]
+        public let resources: [InspectorResource]
+        public let resourceTemplates: [InspectorResourceTemplate]
+        public let prompts: [InspectorPrompt]
+        public let wireEntries: [InspectorWireEntry]
+        public let stdoutPollutants: [String]
+
+        public init(
+            serverInfo: InspectorServerInfo,
+            tools: [InspectorTool],
+            resources: [InspectorResource],
+            resourceTemplates: [InspectorResourceTemplate],
+            prompts: [InspectorPrompt],
+            wireEntries: [InspectorWireEntry],
+            stdoutPollutants: [String] = []
+        ) {
+            self.serverInfo = serverInfo
+            self.tools = tools
+            self.resources = resources
+            self.resourceTemplates = resourceTemplates
+            self.prompts = prompts
+            self.wireEntries = wireEntries
+            self.stdoutPollutants = stdoutPollutants
+        }
+    }
+
+    public func currentStdoutPollutants() -> [String] {
+        if case let .stdio(transport) = mode {
+            return transport.capturedStdoutPollutants()
+        }
+        return []
+    }
+}
+
 public struct InspectorElicitationPrompt: Equatable, Sendable {
     public enum Mode: String, Equatable, Sendable {
         case form

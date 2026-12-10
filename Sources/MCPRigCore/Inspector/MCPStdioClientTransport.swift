@@ -11,6 +11,7 @@ final class MCPStdioClientTransport: Sendable {
     private struct State: @unchecked Sendable {
         var stdinWriter: FileHandle?
         var pending: [String: CheckedContinuation<Data, any Error>] = [:]
+        var stdoutPollutants: [String] = []
         var isClosed: Bool = false
     }
 
@@ -113,6 +114,10 @@ final class MCPStdioClientTransport: Sendable {
         }
     }
 
+    func capturedStdoutPollutants() -> [String] {
+        lock.withLock { $0.stdoutPollutants }
+    }
+
     func close(reason: String = "Disconnected by user") {
         let (writer, pending): (FileHandle?, [CheckedContinuation<Data, any Error>]) = lock.withLock { state in
             guard !state.isClosed else { return (nil, []) }
@@ -160,7 +165,13 @@ final class MCPStdioClientTransport: Sendable {
             // swiftlint:disable:next optional_data_string_conversion
             let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty {
-                onStderrLine("[stdout non-JSON] \(redactor.redact(text))")
+                let redacted = redactor.redact(text)
+                lock.withLock { state in
+                    if state.stdoutPollutants.count < 50 {
+                        state.stdoutPollutants.append(redacted)
+                    }
+                }
+                onStderrLine("[stdout non-JSON] \(redacted)")
             }
             return
         }

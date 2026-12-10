@@ -4,15 +4,6 @@ import OSLog
 /// Live interactive MCP Inspector session actor supporting local stdio processes,
 /// Streamable HTTP/SSE endpoints, and safe Demo Mode simulation.
 public actor MCPInspectorSession {
-    public struct ConnectOutcome: Sendable {
-        public let serverInfo: InspectorServerInfo
-        public let tools: [InspectorTool]
-        public let resources: [InspectorResource]
-        public let resourceTemplates: [InspectorResourceTemplate]
-        public let prompts: [InspectorPrompt]
-        public let wireEntries: [InspectorWireEntry]
-    }
-
     private static let logger = Logger(subsystem: "dev.danvega.mcprig", category: "MCPInspectorSession")
     private static let maxWireEntries = 300
 
@@ -118,12 +109,30 @@ public actor MCPInspectorSession {
                 resources: resources,
                 resourceTemplates: templates,
                 prompts: prompts,
-                wireEntries: wireLog
+                wireEntries: wireLog,
+                stdoutPollutants: currentStdoutPollutants()
             )
         } catch {
-            appendWire(direction: .system, method: "initialize", summary: "Connect failed", payload: error.localizedDescription)
+            let pollutants = currentStdoutPollutants()
+            let surfacedError: any Error
+            if !pollutants.isEmpty {
+                let sample = pollutants.first ?? ""
+                surfacedError = MCPInspectorError.protocolError(
+                    "Non-JSON output detected on stdout (\"\(sample.prefix(120))\"). "
+                        + "MCP stdio servers must reserve stdout strictly for JSON-RPC — "
+                        + "redirect logs and startup banners to stderr."
+                )
+            } else {
+                surfacedError = error
+            }
+            appendWire(
+                direction: .system,
+                method: "initialize",
+                summary: "Connect failed",
+                payload: surfacedError.localizedDescription
+            )
             disconnect()
-            throw error
+            throw surfacedError
         }
     }
 
