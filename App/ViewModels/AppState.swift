@@ -13,6 +13,7 @@ public final class AppState {
     private static let onboardingDismissedKey = "mcprig.onboardingDismissed"
     private static let hideDemoDefaultsKey = "mcprig.hideDemoWorkspace"
     private static let appearanceDefaultsKey = "mcprig.appearanceMode"
+    private static let codeFontSizeDefaultsKey = "mcprig.codeFontSize"
 
     // Navigation & Filters
     public var selectedSection: SidebarSection = .overview
@@ -47,6 +48,9 @@ public final class AppState {
             UserDefaults.standard.set(appearanceMode.rawValue, forKey: Self.appearanceDefaultsKey)
             applySystemAppearance()
         }
+    }
+    public var codeFontSize: Double {
+        didSet { UserDefaults.standard.set(codeFontSize, forKey: Self.codeFontSizeDefaultsKey) }
     }
 
     // Domain State
@@ -127,6 +131,8 @@ public final class AppState {
         self.proxyBinaryPath = (savedProxy?.isEmpty == false ? savedProxy : nil) ?? bundled
         let savedAppearance = UserDefaults.standard.string(forKey: Self.appearanceDefaultsKey)
         self.appearanceMode = savedAppearance.flatMap(AppAppearanceMode.init(rawValue:)) ?? .system
+        let savedFontSize = UserDefaults.standard.double(forKey: Self.codeFontSizeDefaultsKey)
+        self.codeFontSize = savedFontSize > 0 ? min(max(savedFontSize, 10), 24) : 12
 
         let home = FileManager.default.homeDirectoryForCurrentUser
         let storage = home.appendingPathComponent(".mcprig", isDirectory: true)

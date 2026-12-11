@@ -92,6 +92,28 @@ struct MCPRigApp: App {
                     appState.copyBuiltInMCPServerConfig()
                 }
             }
+
+            CommandGroup(after: .toolbar) {
+                Divider()
+
+                Button("Zoom In") {
+                    appState.increaseCodeFontSize()
+                }
+                .keyboardShortcut("+", modifiers: .command)
+                .disabled(!appState.canIncreaseCodeFontSize)
+
+                Button("Zoom Out") {
+                    appState.decreaseCodeFontSize()
+                }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(!appState.canDecreaseCodeFontSize)
+
+                Button("Actual Size") {
+                    appState.resetCodeFontSize()
+                }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(appState.codeFontSize == AppState.defaultCodeFontSize)
+            }
         }
 
         Window("About MCP Rig", id: "about") {

@@ -214,10 +214,10 @@ struct ServerLabAuthSheet: View {
                         }
                         if !step.detailsJSON.isEmpty {
                             Text(step.detailsJSON)
-                                .font(.caption2.monospaced())
+                                .font(appState.codeFontSmall)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
-                                .lineLimit(6)
+                                .lineLimit(8)
                                 .padding(6)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 6))
@@ -249,7 +249,7 @@ struct ServerLabAuthSheet: View {
                     Text("Lint: \(warn)").font(.caption2).foregroundStyle(.orange)
                 }
                 Text(jwt.prettyPayloadJSON)
-                    .font(.caption2.monospaced())
+                    .font(appState.codeFontSmall)
                     .textSelection(.enabled)
                     .padding(6)
                     .frame(maxWidth: .infinity, alignment: .leading)

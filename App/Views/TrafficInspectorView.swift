@@ -288,6 +288,7 @@ struct TrafficInspectorView: View {
                         .controlSize(.small)
                         .help("Load this captured tool call directly into Playground to tweak and re-run")
                     }
+                    CodeFontZoomControl()
                     Button("Copy JSON") {
                         appState.copyTransient(prettyJSON(event.redactedPayload), label: "redacted JSON")
                     }
@@ -303,7 +304,7 @@ struct TrafficInspectorView: View {
 
                 ScrollView {
                     Text(prettyJSON(event.redactedPayload))
-                        .font(.system(.callout, design: .monospaced))
+                        .font(appState.codeFont)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)

@@ -37,6 +37,16 @@ struct SettingsView: View {
                 Text(appState.appearanceMode.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+
+                HStack {
+                    Text("Console & Code Text Size")
+                    Spacer()
+                    CodeFontZoomControl()
+                }
+
+                Text("Use ⌘+ / ⌘- / ⌘0 anywhere to zoom Playground Console, JSON outputs, Traffic payloads, and diffs.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Workspace") {

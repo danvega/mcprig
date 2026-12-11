@@ -282,11 +282,11 @@ struct InspectorConsoleView: View {
                         .foregroundStyle(.secondary)
                     TextField("method (e.g., ping, tools/list)", text: $bindable.customRPCMethod)
                         .textFieldStyle(.roundedBorder)
-                        .font(.caption.monospaced())
+                        .font(appState.codeFontSmall)
                         .frame(width: 190)
                     TextField("params JSON (e.g., {})", text: $bindable.customRPCParamsJSON)
                         .textFieldStyle(.roundedBorder)
-                        .font(.caption.monospaced())
+                        .font(appState.codeFontSmall)
                     Button("Send") {
                         Task { await appState.inspector.runCustomRPC() }
                     }
@@ -308,6 +308,7 @@ struct InspectorConsoleView: View {
                 Toggle("Stderr only", isOn: $stderrOnly)
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
+                CodeFontZoomControl()
                 Button("Copy All") {
                     let dump = entries.map { "[\($0.direction.rawValue.uppercased())] \($0.summary)\n\($0.payload)" }
                         .joined(separator: "\n\n")
@@ -337,7 +338,7 @@ struct InspectorConsoleView: View {
                         HStack(spacing: 8) {
                             directionPill(entry.direction)
                             Text(entry.summary)
-                                .font(.caption.monospaced().weight(.medium))
+                                .font(appState.codeFontMedium)
                                 .lineLimit(2)
                             Spacer()
                             Text(entry.timestamp, style: .time)
@@ -346,10 +347,10 @@ struct InspectorConsoleView: View {
                         }
                         if !entry.payload.isEmpty && entry.payload != entry.summary {
                             Text(entry.payload)
-                                .font(.caption2.monospaced())
+                                .font(appState.codeFont)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
-                                .lineLimit(8)
+                                .lineLimit(16)
                         }
                     }
                     .padding(.vertical, 3)

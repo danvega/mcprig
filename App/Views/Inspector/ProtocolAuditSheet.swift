@@ -102,7 +102,7 @@ struct ProtocolAuditSheet: View {
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(report.stdoutPollutants.prefix(5).enumerated()), id: \.offset) { _, line in
                     Text(line)
-                        .font(.caption.monospaced())
+                        .font(appState.codeFontSmall)
                         .foregroundStyle(.primary)
                         .textSelection(.enabled)
                         .lineLimit(2)

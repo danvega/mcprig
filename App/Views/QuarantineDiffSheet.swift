@@ -81,7 +81,7 @@ struct QuarantineDiffSheet: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Text(description.isEmpty ? "(empty)" : description)
-                        .font(.caption.monospaced())
+                        .font(appState.codeFontSmall)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Divider()
@@ -89,7 +89,7 @@ struct QuarantineDiffSheet: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Text(schema)
-                        .font(.caption2.monospaced())
+                        .font(appState.codeFontSmall)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

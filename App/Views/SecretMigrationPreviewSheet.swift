@@ -123,6 +123,7 @@ struct SecretMigrationPreviewSheet: View {
 
 /// Reusable unified diff viewer component shared by ProfileDiffSheet, SecretMigrationPreviewSheet, and BackupsView.
 struct DiffLinesBox: View {
+    @Environment(AppState.self) private var appState
     let lines: [ConfigDiffLine]
 
     var body: some View {
@@ -137,8 +138,9 @@ struct DiffLinesBox: View {
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(lines) { line in
                     Text(prefixSymbol(line.kind) + line.text)
-                        .font(.caption.monospaced())
+                        .font(appState.codeFont)
                         .foregroundStyle(line.kind == .hunkHeader ? .secondary : .primary)
+                        .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)

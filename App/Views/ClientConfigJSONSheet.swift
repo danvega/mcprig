@@ -31,13 +31,14 @@ struct ClientConfigJSONSheet: View {
                 Label("Secrets Redacted", systemImage: "lock.shield.fill")
                     .font(.caption)
                     .foregroundStyle(.green)
+                CodeFontZoomControl()
             }
 
             Divider()
 
             ScrollView {
                 Text(redactedJSON)
-                    .font(.system(.callout, design: .monospaced))
+                    .font(appState.codeFont)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)

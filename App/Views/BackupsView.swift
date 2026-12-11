@@ -166,9 +166,16 @@ struct BackupsView: View {
                 if previewMode == .diffVsCurrent {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Changes restoring this snapshot would make against your current live file (secrets redacted):")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            HStack {
+                                Text(
+                                    "Changes restoring this snapshot would make against your current live file "
+                                        + "(secrets redacted):"
+                                )
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                CodeFontZoomControl()
+                            }
                             DiffLinesBox(lines: diffLines)
                         }
                         .padding(14)
@@ -187,6 +194,7 @@ struct BackupsView: View {
                                 .toggleStyle(.switch)
                                 .controlSize(.mini)
                                 .accessibilityIdentifier("backups.revealRawToggle")
+                            CodeFontZoomControl()
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
@@ -196,7 +204,7 @@ struct BackupsView: View {
 
                         ScrollView {
                             Text(previewContent)
-                                .font(.system(.callout, design: .monospaced))
+                                .font(appState.codeFont)
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14)

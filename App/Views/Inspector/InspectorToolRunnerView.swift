@@ -230,8 +230,8 @@ struct InspectorToolRunnerView: View {
         GroupBox("Arguments") {
             if inspector.inputMode == .rawJSON {
                 TextEditor(text: bindable.rawArgumentsJSON)
-                    .font(.callout.monospaced())
-                    .frame(minHeight: 110, maxHeight: 200)
+                    .font(appState.codeFont)
+                    .frame(minHeight: 110, maxHeight: 220)
                     .padding(4)
             } else if tool.fields.isEmpty {
                 Text("This tool takes no input parameters.")
@@ -295,8 +295,8 @@ struct InspectorToolRunnerView: View {
                 .labelsHidden()
             case .json:
                 TextEditor(text: binding)
-                    .font(.caption.monospaced())
-                    .frame(minHeight: 64, maxHeight: 120)
+                    .font(appState.codeFont)
+                    .frame(minHeight: 64, maxHeight: 140)
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary, lineWidth: 1))
             case .string, .integer, .number:
                 TextField(field.defaultValue ?? "Enter \(field.name)…", text: binding)
@@ -356,6 +356,8 @@ struct InspectorResultView: View {
                         .toggleStyle(.checkbox)
                         .controlSize(.small)
 
+                    CodeFontZoomControl()
+
                     Button("Copy") {
                         let text = showRawJSON ? result.rawJSON : combinedText
                         appState.copyTransient(text, label: title.lowercased())
@@ -368,7 +370,7 @@ struct InspectorResultView: View {
                 if showRawJSON {
                     ScrollView([.vertical, .horizontal]) {
                         Text(result.rawJSON)
-                            .font(.caption.monospaced())
+                            .font(appState.codeFont)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -409,14 +411,14 @@ struct InspectorResultView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             } else if let text = block.text {
                 Text(text)
-                    .font(.caption.monospaced())
+                    .font(appState.codeFont)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
                     .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 6))
             } else if let uri = block.uri {
                 Text(uri)
-                    .font(.caption.monospaced())
+                    .font(appState.codeFontSmall)
                     .foregroundStyle(.secondary)
             }
         }
