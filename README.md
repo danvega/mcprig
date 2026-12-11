@@ -1,7 +1,15 @@
 # MCP Rig
 
+[![CI](https://github.com/danvega/mcprig/actions/workflows/ci.yml/badge.svg)](https://github.com/danvega/mcprig/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/danvega/mcprig?label=release&color=2563eb)](https://github.com/danvega/mcprig/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/danvega/mcprig/total?label=downloads&color=16a34a)](https://github.com/danvega/mcprig/releases)
+[![License: AGPL v3](https://img.shields.io/github/license/danvega/mcprig?color=ea580c)](LICENSE)
+[![Platform: macOS 15+ Apple Silicon](https://img.shields.io/badge/macOS-15%2B%20Apple%20Silicon-111827?logo=apple&logoColor=white)](https://github.com/danvega/mcprig/releases/latest)
+[![Swift 6.0](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
+[![GitHub Stars](https://img.shields.io/github/stars/danvega/mcprig?color=eab308)](https://github.com/danvega/mcprig/stargazers)
+
 **The native macOS workbench for your Model Context Protocol (MCP) servers.**  
-[Website (getmcprig.com)](https://getmcprig.com) · [Download Latest Release](https://github.com/danvega/mcprig/releases/latest) · [Contributing](CONTRIBUTING.md)
+[Website (getmcprig.com)](https://getmcprig.com) · [Download v1.0.0 (.dmg)](https://getmcprig.com/download) · [All Releases](https://github.com/danvega/mcprig/releases) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
 > **Free & Open Source for Individual Developers:** MCP Rig is free and open source for individual developers under the [GNU AGPLv3](LICENSE) (zero telemetry, zero cloud accounts, 100% local on your Mac).  
