@@ -6,8 +6,9 @@ set -euo pipefail
 # Local unsigned DMG test:
 #   ./scripts/build-dmg.sh
 #
-# Signed + Notarized commercial release:
-#   DEVELOPER_ID_APP="Developer ID Application: Dan Vega (TEAMID)" \
+# Signed + Notarized release:
+#   DEVELOPMENT_TEAM="A88X5P9AAX" \
+#   DEVELOPER_ID_APP="Developer ID Application: Daniel Vega (A88X5P9AAX)" \
 #   NOTARY_PROFILE="mcprig-notary" \
 #   ./scripts/build-dmg.sh
 
@@ -24,7 +25,7 @@ trap 'rm -rf "$STAGING"' EXIT
 echo ">>> [1/4] Generating MCPRig.xcodeproj via XcodeGen"
 xcodegen generate --spec project.yml
 
-echo ">>> [2/4] Building Release MCP Rig.app (arm64)"
+echo ">>> [2/4] Building Release MCP Rig.app (arm64) v${VERSION} (${BUILD_NUMBER})"
 if [ -n "${DEVELOPER_ID_APP:-}" ]; then
   if [ -z "${DEVELOPMENT_TEAM:-}" ]; then
     echo "ERROR: DEVELOPMENT_TEAM must be set when signing with DEVELOPER_ID_APP."
@@ -36,6 +37,7 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
     CODE_SIGN_STYLE=Manual
     DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM"
     CODE_SIGN_IDENTITY="$DEVELOPER_ID_APP"
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
     OTHER_CODE_SIGN_FLAGS="--timestamp --options=runtime"
   )
   if [ -n "${PROVISIONING_PROFILE_SPECIFIER:-}" ]; then
@@ -70,8 +72,31 @@ if [ ! -d "$APP_PATH" ]; then
   exit 1
 fi
 
+check_signature() {
+  local target="$1"
+  local info
+  codesign --verify --strict --verbose=1 "$target"
+  info="$(codesign -dvvv "$target" 2>&1)"
+  printf '%s\n' "$info" | grep -q '^Authority=Developer ID Application' || { echo "ERROR: $target not signed with Developer ID"; exit 1; }
+  printf '%s\n' "$info" | grep -q 'flags=.*runtime' || { echo "ERROR: $target missing hardened runtime"; exit 1; }
+  printf '%s\n' "$info" | grep -q '^Timestamp=' || { echo "ERROR: $target missing secure timestamp"; exit 1; }
+  if codesign -d --entitlements - --xml "$target" 2>/dev/null | grep -q 'get-task-allow'; then
+    echo "ERROR: $target has debug entitlement get-task-allow (Apple Notary rejects this)"
+    exit 1
+  fi
+}
+
 if [ -n "${DEVELOPER_ID_APP:-}" ]; then
-  echo ">>> Signing embedded Sparkle helpers & verifying Developer ID code signature..."
+  echo ">>> Signing all embedded frameworks, proxy binary, Sparkle helpers, and app inside-out..."
+  codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime \
+    "$APP_PATH/Contents/Frameworks/MCPRigCore.framework"
+
+  if [ -f "$APP_PATH/Contents/MacOS/mcprig-proxy" ]; then
+    codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime \
+      --entitlements Sources/MCPRigProxyCLI/MCPRigProxy.entitlements \
+      "$APP_PATH/Contents/MacOS/mcprig-proxy"
+  fi
+
   SPARKLE_FW="$APP_PATH/Contents/Frameworks/Sparkle.framework/Versions/B"
   if [ -d "$SPARKLE_FW" ]; then
     for helper in \
@@ -84,14 +109,27 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
         codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime "$helper"
       fi
     done
-    codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime --entitlements App/MCPRig.entitlements "$APP_PATH"
   fi
+
+  codesign --force --sign "$DEVELOPER_ID_APP" --timestamp --options runtime \
+    --entitlements App/MCPRig.entitlements \
+    "$APP_PATH"
+
+  echo ">>> Auditing Developer ID signatures, hardened runtime, timestamps & entitlements..."
+  check_signature "$APP_PATH/Contents/Frameworks/MCPRigCore.framework"
+  check_signature "$APP_PATH/Contents/MacOS/mcprig-proxy"
+  for part in Autoupdate Updater.app XPCServices/Downloader.xpc XPCServices/Installer.xpc; do
+    if [ -e "$SPARKLE_FW/$part" ]; then
+      check_signature "$SPARKLE_FW/$part"
+    fi
+  done
+  check_signature "$APP_PATH"
   codesign --verify --deep --strict --verbose=2 "$APP_PATH"
 fi
 
 echo ">>> [3/4] Preparing DMG staging folder"
 mkdir -p "$OUT_DIR"
-cp -R "$APP_PATH" "$STAGING/MCP Rig.app"
+ditto "$APP_PATH" "$STAGING/MCP Rig.app"
 ln -s /Applications "$STAGING/Applications"
 
 DMG_PATH="$OUT_DIR/MCPRig-${VERSION}-arm64.dmg"
@@ -101,6 +139,7 @@ echo ">>> [4/4] Creating compressed DMG at $DMG_PATH"
 hdiutil create \
   -volname "MCP Rig" \
   -srcfolder "$STAGING" \
+  -fs HFS+ \
   -ov \
   -format UDZO \
   "$DMG_PATH"
@@ -110,20 +149,27 @@ if [ -n "${DEVELOPER_ID_APP:-}" ]; then
   codesign --force --sign "$DEVELOPER_ID_APP" --timestamp "$DMG_PATH"
 fi
 
+NOTARY_ARGS=()
 if [ -n "${NOTARY_PROFILE:-}" ]; then
-  echo ">>> Submitting DMG to Apple Notary Service (Keychain profile: $NOTARY_PROFILE)..."
-  xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
-  xcrun stapler staple "$DMG_PATH"
-  xcrun stapler validate "$DMG_PATH"
+  NOTARY_ARGS=(--keychain-profile "$NOTARY_PROFILE")
 elif [ -n "${APPLE_API_KEY_FILE:-}" ] && [ -n "${APPLE_API_KEY_ID:-}" ] && [ -n "${APPLE_API_ISSUER_ID:-}" ]; then
-  echo ">>> Submitting DMG to Apple Notary Service (App Store Connect API key)..."
-  xcrun notarytool submit "$DMG_PATH" \
-    --key "$APPLE_API_KEY_FILE" \
-    --key-id "$APPLE_API_KEY_ID" \
-    --issuer "$APPLE_API_ISSUER_ID" \
-    --wait
+  NOTARY_ARGS=(--key "$APPLE_API_KEY_FILE" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID")
+fi
+
+if [ ${#NOTARY_ARGS[@]} -gt 0 ]; then
+  echo ">>> Submitting DMG to Apple Notary Service..."
+  NOTARY_OUT="$(xcrun notarytool submit "$DMG_PATH" "${NOTARY_ARGS[@]}" --wait --timeout 45m 2>&1 | tee /dev/stderr || true)"
+  SUBMISSION_ID="$(printf '%s\n' "$NOTARY_OUT" | sed -n 's/^ *id: //p' | head -n 1)"
+  if ! printf '%s\n' "$NOTARY_OUT" | grep -q 'status: Accepted'; then
+    echo ">>> Apple Notary did not accept $DMG_PATH. Fetching detailed notary log..."
+    if [ -n "$SUBMISSION_ID" ]; then
+      xcrun notarytool log "$SUBMISSION_ID" "${NOTARY_ARGS[@]}" || true
+    fi
+    exit 1
+  fi
   xcrun stapler staple "$DMG_PATH"
   xcrun stapler validate "$DMG_PATH"
+  spctl -a -t open --context context:primary-signature -vv "$DMG_PATH" || true
 fi
 
 shasum -a 256 "$DMG_PATH" > "${DMG_PATH}.sha256"
