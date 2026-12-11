@@ -145,6 +145,10 @@ enum VisualAuditRunner {
                 section: .overview, state: state, size: mainSize, darkMode: true
             ),
             makeMainSpec("Clients & Servers", "02-clients-servers.png", section: .servers, state: state, size: mainSize),
+            makeMainSpec(
+                "Clients & Servers (Dark)", "02d-clients-servers-dark.png",
+                section: .servers, state: state, size: mainSize, darkMode: true
+            ),
             makeMainSpec("Discover", "02b-discover.png", section: .discover, state: state, size: mainSize),
             makeMainSpec(
                 "Discover (Dark)", "02c-discover-dark.png",
@@ -152,8 +156,17 @@ enum VisualAuditRunner {
             ),
             makeMainSpec("Playground (Empty)", "03-server-lab-empty.png", section: .inspector, state: state, size: mainSize),
             makeConnectedPlaygroundSpec(size: mainSize),
+            makeConnectedPlaygroundSpec(size: mainSize, darkMode: true),
             makeMainSpec("Profiles", "05-profiles.png", section: .profiles, state: state, size: mainSize),
+            makeMainSpec(
+                "Profiles (Dark)", "05b-profiles-dark.png",
+                section: .profiles, state: state, size: mainSize, darkMode: true
+            ),
             makeMainSpec("Secrets Vault", "06-secrets-vault.png", section: .secrets, state: state, size: mainSize),
+            makeMainSpec(
+                "Secrets Vault (Dark)", "06b-secrets-vault-dark.png",
+                section: .secrets, state: state, size: mainSize, darkMode: true
+            ),
             makeMainSpec("Live Traffic", "07-live-traffic.png", section: .traffic, state: state, size: mainSize),
             makeMainSpec("Processes", "08-processes.png", section: .processes, state: state, size: mainSize),
             makeMainSpec("Backups", "09-backups.png", section: .backups, state: state, size: mainSize),
@@ -331,6 +344,7 @@ private extension VisualAuditRunner {
         window.backgroundColor = .windowBackgroundColor
 
         let rootView = spec.view
+            .environment(\.colorScheme, spec.darkMode ? .dark : .light)
             .preferredColorScheme(spec.darkMode ? .dark : .light)
             .background(Color(nsColor: .windowBackgroundColor))
         let hosting = NSHostingView(rootView: rootView)

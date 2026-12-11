@@ -3,7 +3,7 @@ import MCPRigCore
 import SwiftUI
 
 extension VisualAuditRunner {
-    static func makeConnectedPlaygroundSpec(size: CGSize) -> Spec {
+    static func makeConnectedPlaygroundSpec(size: CGSize, darkMode: Bool = false) -> Spec {
         let connected = AppState(autoStart: false)
         connected.showingLaunchSplash = false
         connected.hideDemoWorkspace = false
@@ -71,11 +71,11 @@ extension VisualAuditRunner {
             reconnectedAt: Date()
         )
         return Spec(
-            name: "Playground (Connected Tools)",
-            file: "04-playground-connected.png",
+            name: darkMode ? "Playground (Connected Tools Dark)" : "Playground (Connected Tools)",
+            file: darkMode ? "04b-playground-dark.png" : "04-playground-connected.png",
             size: size,
             checkHorizontalOverflow: false,
-            darkMode: false,
+            darkMode: darkMode,
             view: AnyView(MainShellView().environment(connected))
         )
     }

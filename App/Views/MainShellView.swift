@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MainShellView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         @Bindable var bindableState = appState
@@ -138,11 +139,19 @@ struct MainShellView: View {
         .animation(.easeOut(duration: 0.28), value: appState.showingLaunchSplash)
     }
 
+    private var sidebarPrimaryColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.92) : Color.black.opacity(0.88)
+    }
+
+    private var sidebarSecondaryColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.58) : Color.black.opacity(0.55)
+    }
+
     private var sidebar: some View {
         @Bindable var bindableState = appState
 
         return List(selection: $bindableState.selectedSection) {
-            Section("Control Center") {
+            Section {
                 sidebarRow(.overview)
                 sidebarRow(
                     .servers,
@@ -155,9 +164,12 @@ struct MainShellView: View {
                     badge: appState.inspector.isConnected ? appState.inspector.tools.count : 0
                 )
                 sidebarRow(.profiles, badge: appState.profiles.count)
+            } header: {
+                Text("Control Center")
+                    .foregroundStyle(sidebarSecondaryColor)
             }
 
-            Section("Security & Diagnostics") {
+            Section {
                 sidebarRow(
                     .secrets,
                     badge: appState.exposedSecrets.count + appState.quarantinedAlerts.count,
@@ -170,10 +182,13 @@ struct MainShellView: View {
                     badgeWarning: appState.orphanedProcessCount > 0
                 )
                 sidebarRow(.backups, badge: appState.backups.count)
+            } header: {
+                Text("Security & Diagnostics")
+                    .foregroundStyle(sidebarSecondaryColor)
             }
 
             if !appState.discoveredClients.isEmpty {
-                Section("Discovered Clients") {
+                Section {
                     ForEach(appState.discoveredClients) { snap in
                         let isSelectedClient = appState.selectedSection == .servers
                             && appState.selectedClientFilter == snap.client
@@ -183,9 +198,10 @@ struct MainShellView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: snap.client.sfSymbol)
-                                    .foregroundStyle(isSelectedClient ? Color.accentColor : .secondary)
+                                    .foregroundStyle(isSelectedClient ? Color.accentColor : sidebarSecondaryColor)
                                     .frame(width: 16)
                                 Text(snap.client.displayName)
+                                    .foregroundStyle(sidebarPrimaryColor)
                                     .lineLimit(1)
                                 Spacer()
                                 if snap.parseError != nil {
@@ -196,7 +212,7 @@ struct MainShellView: View {
                                 } else {
                                     Text("\(snap.activeServerCount)/\(snap.servers.count)")
                                         .font(.caption.monospacedDigit())
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(sidebarSecondaryColor)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,6 +232,9 @@ struct MainShellView: View {
                         )
                         .accessibilityIdentifier("sidebar.client.\(snap.client.rawValue)")
                     }
+                } header: {
+                    Text("Discovered Clients")
+                        .foregroundStyle(sidebarSecondaryColor)
                 }
             }
         }
@@ -227,9 +246,16 @@ struct MainShellView: View {
     }
 
     private func sidebarRow(_ section: SidebarSection, badge: Int = 0, badgeWarning: Bool = false) -> some View {
-        NavigationLink(value: section) {
+        let isSelected = appState.selectedSection == section
+        return NavigationLink(value: section) {
             HStack {
-                Label(section.title, systemImage: section.sfSymbol)
+                Label {
+                    Text(section.title)
+                        .foregroundStyle(isSelected ? Color.white : sidebarPrimaryColor)
+                } icon: {
+                    Image(systemName: section.sfSymbol)
+                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+                }
                 Spacer()
                 if badge > 0 || badgeWarning {
                     Text(badge > 0 ? "\(badge)" : "!")
@@ -237,10 +263,14 @@ struct MainShellView: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(
-                            badgeWarning ? Color.orange.opacity(0.22) : Color.secondary.opacity(0.16),
+                            isSelected
+                                ? Color.white.opacity(0.24)
+                                : (badgeWarning ? Color.orange.opacity(0.22) : Color.secondary.opacity(0.18)),
                             in: Capsule()
                         )
-                        .foregroundStyle(badgeWarning ? Color.orange : Color.secondary)
+                        .foregroundStyle(
+                            isSelected ? Color.white : (badgeWarning ? Color.orange : sidebarSecondaryColor)
+                        )
                 }
             }
         }
@@ -248,6 +278,11 @@ struct MainShellView: View {
             badgeWarning
                 ? "\(section.title), \(badge > 0 ? "\(badge), " : "")attention needed"
                 : (badge > 0 ? "\(section.title), \(badge)" : section.title)
+        )
+        .listRowBackground(
+            isSelected
+                ? RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.accentColor)
+                : RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.clear)
         )
         .accessibilityIdentifier("sidebar.\(section.rawValue)")
     }
