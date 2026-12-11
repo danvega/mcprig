@@ -12,8 +12,7 @@
 [Website (getmcprig.com)](https://getmcprig.com) · [Download v1.0.0 (.dmg)](https://getmcprig.com/download) · [All Releases](https://github.com/danvega/mcprig/releases) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
-> **Free & Open Source for Individual Developers:** MCP Rig is free and open source for individual developers under the [GNU AGPLv3](LICENSE) (zero telemetry, zero cloud accounts, 100% local on your Mac).  
-> **Teams & Enterprise:** Rolling MCP Rig out across a team or enterprise organization, or need a commercial license / support? Please reach out via [danvega.dev](https://danvega.dev) or [getmcprig.com/#enterprise](https://getmcprig.com/#enterprise).
+> **Free & Open Source:** MCP Rig is free and open source under the [GNU AGPLv3](LICENSE) (zero telemetry, zero cloud accounts, 100% local on your Mac).
 
 ---
 
@@ -33,13 +32,6 @@ AI coding tools scatter raw GitHub, Stripe, database, and API tokens across plai
 ## Download
 
 Download the latest signed & Apple-notarized macOS `.dmg` (Apple Silicon, macOS 15+) from **[GitHub Releases](https://github.com/danvega/mcprig/releases/latest)** — automatic updates are powered by **Sparkle 2**.
-
----
-
-## Licensing: Free for Individuals · Teams & Enterprise
-
-* **Individual Developers:** MCP Rig is **100% free and open source** under the [GNU AGPLv3](LICENSE) — zero telemetry, zero cloud accounts, 100% local on your Mac.
-* **Teams & Enterprise:** Deploying MCP Rig across an engineering team or organization, or need commercial / non-AGPL licensing and support? **Please reach out** at [danvega.dev](https://danvega.dev) or [getmcprig.com/#enterprise](https://getmcprig.com/#enterprise).
 
 ---
 
@@ -108,4 +100,4 @@ mcprig-proxy mcp
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0) — Copyright © 2026 [Dan Vega](https://danvega.dev). See [LICENSE](LICENSE). Commercial licensing is available on request.
+GNU Affero General Public License v3.0 (AGPL-3.0) — Copyright © 2026 [Dan Vega](https://danvega.dev). See [LICENSE](LICENSE).
