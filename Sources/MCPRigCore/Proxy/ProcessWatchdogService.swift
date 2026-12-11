@@ -67,20 +67,35 @@ public struct ProcessWatchdogService: Sendable {
         return Darwin.kill(pid, sig) == 0
     }
 
+    private static func buildServerNeedles(
+        from configuredServers: [MCPServerConfig]
+    ) -> [(name: String, needle: String)] {
+        let ignoredTokens: Set<String> = ["npx", "node", "python3", "java", "-y"]
+        var needles: [(name: String, needle: String)] = []
+        for server in configuredServers {
+            guard case .stdio = server.transport else { continue }
+            var rawTokens: [String] = []
+            if let cmd = server.effectiveCommand {
+                rawTokens.append(cmd)
+            }
+            rawTokens.append(contentsOf: server.effectiveArgs)
+            let candidates = rawTokens
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { $0.count >= 4 && !ignoredTokens.contains($0) }
+            if let distinctive = candidates.max(by: { $0.count < $1.count }) {
+                needles.append((name: server.name, needle: distinctive.lowercased()))
+            }
+        }
+        return needles
+    }
+
     public static func parsePSOutput(
         _ output: String,
         configuredServers: [MCPServerConfig],
         redactor: SecretRedactor = SecretRedactor(),
         currentPID: Int32 = ProcessInfo.processInfo.processIdentifier
     ) -> [RunningMCPProcess] {
-        let serverNeedles: [(name: String, needle: String)] = configuredServers.compactMap { server in
-            guard case .stdio = server.transport else { return nil }
-            let tokens = ([server.effectiveCommand ?? ""] + server.effectiveArgs)
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { $0.count >= 4 && $0 != "npx" && $0 != "node" && $0 != "python3" && $0 != "java" && $0 != "-y" }
-            guard let distinctive = tokens.max(by: { $0.count < $1.count }) else { return nil }
-            return (server.name, distinctive.lowercased())
-        }
+        let serverNeedles = buildServerNeedles(from: configuredServers)
 
         var results: [RunningMCPProcess] = []
         for rawLine in output.split(whereSeparator: \.isNewline) {

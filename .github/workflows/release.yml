@@ -120,10 +120,14 @@ jobs:
         run: ./scripts/build-dmg.sh
 
       - name: Sign DMG with Sparkle Ed25519 key & generate appcast.xml
-        if: ${{ secrets.SPARKLE_ED_PRIVATE_KEY != '' }}
         env:
           SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
-        run: ./scripts/generate-appcast.sh "dist/MCPRig-${VERSION}-arm64.dmg"
+        run: |
+          if [ -n "${SPARKLE_ED_PRIVATE_KEY:-}" ]; then
+            ./scripts/generate-appcast.sh "dist/MCPRig-${VERSION}-arm64.dmg"
+          else
+            echo "::warning::SPARKLE_ED_PRIVATE_KEY is not set; skipping Sparkle appcast generation."
+          fi
 
       - name: Publish GitHub Release
         env:
