@@ -1,9 +1,11 @@
 # MCP Rig
 
 **The native macOS workbench for your Model Context Protocol (MCP) servers.**  
-**Free & open source for individual developers** under the [GNU AGPLv3](LICENSE).
+[Website (getmcprig.com)](https://getmcprig.com) · [Download Latest Release](https://github.com/danvega/mcprig/releases/latest) · [Contributing](CONTRIBUTING.md)
 
-[Website (getmcprig.com)](https://getmcprig.com) · [Releases](https://github.com/danvega/mcprig/releases) · [Contributing](CONTRIBUTING.md)
+> [!NOTE]
+> **Free & Open Source for Individual Developers:** MCP Rig is free and open source for individual developers under the [GNU AGPLv3](LICENSE) (zero telemetry, zero cloud accounts, 100% local on your Mac).  
+> **Teams & Enterprise:** Rolling MCP Rig out across a team or enterprise organization, or need a commercial license / support? Please reach out via [danvega.dev](https://danvega.dev) or [getmcprig.com/#enterprise](https://getmcprig.com/#enterprise).
 
 ---
 
@@ -20,11 +22,16 @@ AI coding tools scatter raw GitHub, Stripe, database, and API tokens across plai
 
 ---
 
-## Free & Open Source for Individuals
+## Download
 
-MCP Rig is **100% free and open source for individual developers** under the [GNU AGPLv3](LICENSE) — zero telemetry, zero cloud accounts, 100% local on your Mac (free to use at home and at work).
+Download the latest signed & Apple-notarized macOS `.dmg` (Apple Silicon, macOS 15+) from **[GitHub Releases](https://github.com/danvega/mcprig/releases/latest)** — automatic updates are powered by **Sparkle 2**.
 
-Rolling MCP Rig out across an engineering organization or need a commercial license / enterprise support? Reach out at [getmcprig.com](https://getmcprig.com/#enterprise).
+---
+
+## Licensing: Free for Individuals · Teams & Enterprise
+
+* **Individual Developers:** MCP Rig is **100% free and open source** under the [GNU AGPLv3](LICENSE) — zero telemetry, zero cloud accounts, 100% local on your Mac.
+* **Teams & Enterprise:** Deploying MCP Rig across an engineering team or organization, or need commercial / non-AGPL licensing and support? **Please reach out** at [danvega.dev](https://danvega.dev) or [getmcprig.com/#enterprise](https://getmcprig.com/#enterprise).
 
 ---
 
