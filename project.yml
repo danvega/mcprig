@@ -82,7 +82,7 @@ targets:
         COMBINE_HIDPI_IMAGES: YES
         LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
         SPARKLE_FEED_URL: https://getmcprig.com/appcast.xml
-        SPARKLE_PUBLIC_ED_KEY: ""
+        SPARKLE_PUBLIC_ED_KEY: "x0ZR6FKy/NNZHafAJ3Tk6dcK1ILE4frs2NgqoZ+WjKI="
 
 schemes:
   MCPRig:

@@ -1,5 +1,6 @@
 .build/
 .factory/
+.swiftpm/
 DerivedData/
 dist/
 *.xcodeproj/
