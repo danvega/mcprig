@@ -6,6 +6,7 @@ struct MCPRigApp: App {
     @State private var appState = AppState()
     @State private var appUpdater = AppUpdater()
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
 
     init() {
         if let auditDir = VisualAuditRunner.outputDirectoryFromArguments() {
@@ -113,6 +114,36 @@ struct MCPRigApp: App {
                 }
                 .keyboardShortcut("0", modifiers: .command)
                 .disabled(appState.codeFontSize == AppState.defaultCodeFontSize)
+            }
+
+            CommandGroup(replacing: .help) {
+                Button("MCP Rig Documentation") {
+                    if let url = SupportLinks.documentationURL { openURL(url) }
+                }
+
+                Button("Troubleshooting Guide") {
+                    if let url = SupportLinks.troubleshootingURL { openURL(url) }
+                }
+
+                Divider()
+
+                Button("Report a Bug…") {
+                    if let url = SupportLinks.currentBugReportURL() { openURL(url) }
+                }
+
+                Button("Request a Feature…") {
+                    if let url = SupportLinks.featureRequestURL { openURL(url) }
+                }
+
+                Button("Ask a Question / Give Feedback…") {
+                    if let url = SupportLinks.discussionsURL { openURL(url) }
+                }
+
+                Divider()
+
+                Button("View Releases & Changelog") {
+                    if let url = SupportLinks.releasesURL { openURL(url) }
+                }
             }
         }
 

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation & Troubleshooting Guide
+    url: https://github.com/danvega/mcprig/tree/main/docs
+    about: Read user guides for Getting Started, Secrets Vault, Playground & OAuth, Profiles, and Troubleshooting.
+  - name: Questions, Ideas & General Feedback (Discussions)
+    url: https://github.com/danvega/mcprig/discussions
+    about: Ask how-to questions, share MCP workflows, or give general product feedback.
+  - name: Report a Security Vulnerability
+    url: https://github.com/danvega/mcprig/security/advisories/new
+    about: Report a security issue privately instead of opening a public issue.

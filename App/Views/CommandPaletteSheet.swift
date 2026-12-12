@@ -13,6 +13,7 @@ struct CommandPaletteSheet: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     @State private var query: String = ""
     @State private var selectedIndex: Int = 0
@@ -144,7 +145,7 @@ struct CommandPaletteSheet: View {
     }
 
     private var filteredCommands: [PaletteCommand] {
-        let all = buildActionCommands() + buildProfileAndNavCommands() + buildServerCommands()
+        let all = buildActionCommands() + buildProfileAndNavCommands() + buildServerCommands() + buildHelpCommands()
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !needle.isEmpty else { return all }
         return all.filter {
@@ -275,6 +276,47 @@ struct CommandPaletteSheet: View {
                 appState.selectedSection = .servers
             }
         }
+    }
+
+    private func buildHelpCommands() -> [PaletteCommand] {
+        [
+            PaletteCommand(
+                id: "help.docs",
+                title: "Open MCP Rig Documentation",
+                subtitle: "Read guides for Secrets Vault, Playground, Profiles & Troubleshooting",
+                category: "Help",
+                symbol: "book"
+            ) {
+                if let url = SupportLinks.documentationURL { openURL(url) }
+            },
+            PaletteCommand(
+                id: "help.bug",
+                title: "Report a Bug on GitHub…",
+                subtitle: "Opens Bug Report form pre-filled with your app & macOS version",
+                category: "Help",
+                symbol: "ladybug"
+            ) {
+                if let url = SupportLinks.currentBugReportURL() { openURL(url) }
+            },
+            PaletteCommand(
+                id: "help.feature",
+                title: "Request a Feature on GitHub…",
+                subtitle: "Suggest a new feature, client adapter, or catalog server",
+                category: "Help",
+                symbol: "sparkles"
+            ) {
+                if let url = SupportLinks.featureRequestURL { openURL(url) }
+            },
+            PaletteCommand(
+                id: "help.discussions",
+                title: "Ask a Question / Give Feedback (Discussions)",
+                subtitle: "Open GitHub Discussions for Q&A, ideas, and feedback",
+                category: "Help",
+                symbol: "bubble.left.and.bubble.right"
+            ) {
+                if let url = SupportLinks.discussionsURL { openURL(url) }
+            },
+        ]
     }
 
     private func executeSelected(from matches: [PaletteCommand]) {

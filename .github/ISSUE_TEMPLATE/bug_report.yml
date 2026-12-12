@@ -1,0 +1,107 @@
+name: Bug Report
+description: Report a crash, incorrect config scan, Playground issue, or UI bug in MCP Rig
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in **MCP Rig**! Before submitting, please check the [Troubleshooting Guide](https://github.com/danvega/mcprig/blob/main/docs/troubleshooting.md) and make sure you **never paste raw API keys, tokens, or passwords**.
+
+  - type: input
+    id: app_version
+    attributes:
+      label: MCP Rig Version
+      description: Found under MCP Rig → About MCP Rig (auto-filled when opened from Help → Report a Bug).
+      placeholder: "e.g., 1.0.0 (38)"
+    validations:
+      required: true
+
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS Version & Architecture
+      description: Found under Apple Menu → About This Mac (auto-filled when opened from Help → Report a Bug).
+      placeholder: "e.g., macOS 15.4 (arm64)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of MCP Rig
+      options:
+        - Overview / Doctor
+        - Clients & Servers (config scan or editing)
+        - Discover (catalog or MCP Registry)
+        - Playground (tools, resources, prompts, console)
+        - Playground Auth (Bearer, API Key, Basic, OAuth 2.1 / PKCE)
+        - Profiles
+        - Secrets Vault / macOS Keychain / mcprig-proxy
+        - Live Traffic / Rug-Pull Shield
+        - Processes / Backups
+        - Updates (Sparkle) / Packaging
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Affected AI Client (if applicable)
+      options:
+        - Not client-specific
+        - Claude Desktop
+        - Claude Code
+        - Cursor
+        - Windsurf
+        - VS Code
+        - Codex CLI
+        - Gemini CLI
+        - Zed
+        - Raycast
+        - OpenCode
+        - Antigravity
+        - Multiple clients
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly, including any error message shown in the app.
+      placeholder: "When I clicked Connect on a local HTTP MCP server that wasn't running..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Step-by-step instructions so we can reproduce the issue reliably.
+      value: |
+        1. Open MCP Rig and go to '...'
+        2. Click '...'
+        3. See error '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Config / Console Output (optional)
+      description: Paste any relevant error messages, Playground console frames, or redacted config snippets.
+      render: text
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Privacy & Secret Check
+      options:
+        - label: I confirmed no raw API keys, Bearer tokens, or passwords are included in this report.
+          required: true

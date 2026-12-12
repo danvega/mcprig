@@ -1,3 +1,4 @@
+import MCPRigCore
 import SwiftUI
 
 struct AboutView: View {
@@ -31,12 +32,18 @@ struct AboutView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 340)
 
-            HStack(spacing: 16) {
-                if let siteURL = URL(string: "https://getmcprig.com") {
+            HStack(spacing: 14) {
+                if let siteURL = SupportLinks.websiteURL {
                     Link("getmcprig.com", destination: siteURL)
                 }
-                if let repoURL = URL(string: "https://github.com/danvega/mcprig") {
-                    Link("GitHub (AGPLv3)", destination: repoURL)
+                if let docsURL = SupportLinks.documentationURL {
+                    Link("Docs", destination: docsURL)
+                }
+                if let discussionsURL = SupportLinks.discussionsURL {
+                    Link("Feedback", destination: discussionsURL)
+                }
+                if let repoURL = SupportLinks.repositoryURL {
+                    Link("GitHub", destination: repoURL)
                 }
             }
             .font(.callout.weight(.medium))

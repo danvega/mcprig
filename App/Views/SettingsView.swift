@@ -229,14 +229,22 @@ struct SettingsView: View {
                 LabeledContent("License", value: "GNU AGPLv3")
                 LabeledContent("Author", value: "Dan Vega")
 
-                HStack(spacing: 12) {
-                    if let repoURL = URL(string: "https://github.com/danvega/mcprig") {
-                        Link("View Source on GitHub", destination: repoURL)
-                            .accessibilityIdentifier("settings.opensource.github")
+                HStack(spacing: 14) {
+                    if let docsURL = SupportLinks.documentationURL {
+                        Link("Documentation", destination: docsURL)
+                            .accessibilityIdentifier("settings.opensource.docs")
                     }
-                    if let siteURL = URL(string: "https://getmcprig.com") {
-                        Link("getmcprig.com", destination: siteURL)
-                            .accessibilityIdentifier("settings.opensource.website")
+                    if let discussionsURL = SupportLinks.discussionsURL {
+                        Link("Discussions & Feedback", destination: discussionsURL)
+                            .accessibilityIdentifier("settings.opensource.discussions")
+                    }
+                    if let bugURL = SupportLinks.currentBugReportURL() {
+                        Link("Report a Bug", destination: bugURL)
+                            .accessibilityIdentifier("settings.opensource.bug")
+                    }
+                    if let repoURL = SupportLinks.repositoryURL {
+                        Link("GitHub", destination: repoURL)
+                            .accessibilityIdentifier("settings.opensource.github")
                     }
                 }
                 .font(.callout)

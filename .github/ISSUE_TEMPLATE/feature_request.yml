@@ -1,0 +1,47 @@
+name: Feature Request / Feedback
+description: Suggest an enhancement, a new AI client adapter, or a curated MCP server
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make **MCP Rig** better? Tell us about the workflow you're trying to improve. For open-ended questions or general discussion, feel free to start a thread in [GitHub Discussions](https://github.com/danvega/mcprig/discussions).
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feedback Category
+      options:
+        - New Feature or Workflow
+        - New AI Client Support
+        - Curated Discover Catalog Server
+        - Secrets Vault / Security Enhancement
+        - Playground / Auth Debugging
+        - UX / Accessibility Polish
+        - Documentation Improvement
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem or friction are you running into?
+      description: Describe what you are trying to accomplish today and what feels painful or missing.
+      placeholder: "I'd like to be able to..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you'd like this to work in MCP Rig.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context or Examples (optional)
+      description: Screenshots, client config paths/formats, or links to relevant MCP specs.

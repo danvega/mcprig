@@ -9,7 +9,7 @@
 [![GitHub Stars](https://img.shields.io/github/stars/danvega/mcprig?color=eab308)](https://github.com/danvega/mcprig/stargazers)
 
 **The native macOS workbench for your Model Context Protocol (MCP) servers.**  
-[Website (getmcprig.com)](https://getmcprig.com) · [Download v1.0.0 (.dmg)](https://getmcprig.com/download) · [All Releases](https://github.com/danvega/mcprig/releases) · [Contributing](CONTRIBUTING.md)
+[Website (getmcprig.com)](https://getmcprig.com) · [Download v1.0.0 (.dmg)](https://getmcprig.com/download) · [Documentation](docs/README.md) · [Discussions](https://github.com/danvega/mcprig/discussions) · [All Releases](https://github.com/danvega/mcprig/releases) · [Contributing](CONTRIBUTING.md)
 
 > [!NOTE]
 > **Free & Open Source:** MCP Rig is free and open source under the [GNU AGPLv3](LICENSE) (zero telemetry, zero cloud accounts, 100% local on your Mac).
@@ -32,6 +32,15 @@ AI coding tools scatter raw GitHub, Stripe, database, and API tokens across plai
 ## Download
 
 Download the latest signed & Apple-notarized macOS `.dmg` (Apple Silicon, macOS 15+) from **[GitHub Releases](https://github.com/danvega/mcprig/releases/latest)** — automatic updates are powered by **Sparkle 2**.
+
+---
+
+## Documentation & Feedback
+
+- **[User Documentation](docs/README.md):** [Getting Started](docs/getting-started.md) · [Secrets Vault & Keychain](docs/secrets-vault.md) · [Playground & Auth Debugging](docs/playground-and-auth.md) · [Discover, Profiles & Pruning](docs/profiles-and-discover.md) · [Troubleshooting](docs/troubleshooting.md)
+- **Questions, ideas, & general feedback:** [GitHub Discussions](https://github.com/danvega/mcprig/discussions)
+- **Report a bug or request a feature:** [GitHub Issues](https://github.com/danvega/mcprig/issues/new/choose) *(or **Help → Report a Bug…** inside MCP Rig)*
+- **Security vulnerabilities:** See [SECURITY.md](SECURITY.md) for private reporting via GitHub Security Advisories
 
 ---
 
