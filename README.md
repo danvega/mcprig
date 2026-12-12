@@ -14,6 +14,11 @@
 > [!NOTE]
 > **Free & Open Source:** MCP Rig is free and open source under the [GNU AGPLv3](LICENSE) (zero telemetry, zero cloud accounts, 100% local on your Mac).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.webp">
+  <img src="docs/images/overview-light.webp" alt="MCP Rig Overview dashboard showing exposed secrets, context-token footprint, and the Doctor health score">
+</picture>
+
 ---
 
 ## Why MCP Rig?
@@ -26,6 +31,45 @@ AI coding tools scatter raw GitHub, Stripe, database, and API tokens across plai
 * **Built-In Native MCP Playground:** Test local or remote MCP servers (`stdio` JAR/Node/Python/Docker/binaries and Streamable HTTP) without installing them into a client first. Includes an **OAuth 2.1 + PKCE (S256) Debugger** (RFC 9728 / RFC 8414 / RFC 7591 / JWT `aud` linter), **`stdout` Corruption Detector**, **0–100 Protocol & Schema Audit**, **Saved Tool Test Suites (`Run All`)**, **Reconnect Schema Diff**, and a redacted wire console.
 * **Server Profiles & Context-Window Budget:** Group servers into task-focused profiles (*Spring & Java Dev*, *Creator & Content*, *Minimal*) and switch from the app or macOS Menu Bar to reclaim tens of thousands of context tokens.
 * **Live Traffic, Rug-Pull Shield & Process Watchdog:** Inspect redacted JSON-RPC 2.0 calls with millisecond latency, detect SHA-256 tool schema changes, reap orphaned stdio processes, and run **MCP Rig Doctor (`mcprig-proxy doctor`)** for a 0–100 workstation health grade.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/secrets-vault-dark.webp">
+        <img src="docs/images/secrets-vault-light.webp" alt="Secrets Vault listing plaintext API keys found in Claude Code, Cursor, and VS Code configs">
+      </picture>
+      <p align="center"><b>Secrets Vault.</b> Find plaintext keys and move them into macOS Keychain.</p>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/discover-dark.webp">
+        <img src="docs/images/discover-light.webp" alt="Discover view with verified MCP servers and Official MCP Registry search">
+      </picture>
+      <p align="center"><b>Discover.</b> Browse verified servers or search the Official MCP Registry.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/playground-dark.webp">
+        <img src="docs/images/playground-light.webp" alt="Playground connected to a coffee-orders MCP server, showing its tools and saved tests">
+      </picture>
+      <p align="center"><b>Playground.</b> Test any MCP server before you install it.</p>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/profiles-dark.webp">
+        <img src="docs/images/profiles-light.webp" alt="Server Profiles view with task-focused profiles and their token cost">
+      </picture>
+      <p align="center"><b>Profiles.</b> Switch server sets and save context tokens.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
